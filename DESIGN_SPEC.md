@@ -47,7 +47,7 @@ Since we cannot integrate with LibCal, OpenRoom manages its own room inventory, 
 
 | Layer | Choice | Why |
 |---|---|---|
-| Frontend | React 18 + Vite + React Router | Team familiarity, fast dev server, simple static build |
+| Frontend | React 18 + Vite + React Router 7 | Team familiarity, fast dev server, simple static build |
 | Styling | Plain CSS with variables, ported from `prototype.html` | The prototype has already been through heuristic evaluation, so we keep its look |
 | Backend | Node.js + Express | Required JS backend; small surface |
 | Database | MongoDB Atlas + Mongoose | Document model fits bookings with embedded member lists; partial unique indexes prevent double booking; aggregation pipeline handles staff stats |
@@ -166,7 +166,7 @@ Indexes: `{ room: 1, date: 1, hour: 1, status: 1, createdAt: 1 }`, plus a partia
 {
   _id, user: ObjectId,
   type: 'verify' | 'booking_created' | 'invited' | 'reminder' | 'offer' | 'offer_expired'
-        | 'released_no_show' | 'cancelled',
+        | 'released_no_show' | 'cancelled' | 'hold',
   title: String, body: String,
   link: String,              // in-app path, e.g. '/bookings' or '/waitlist'
   booking: ObjectId?, waitlistEntry: ObjectId?,

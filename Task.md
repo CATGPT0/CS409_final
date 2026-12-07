@@ -31,13 +31,13 @@
 
 | ID | 任务 | 角色 | 优先级 | 估时 | 依赖 | 状态 |
 |---|---|---|---|---|---|---|
-| T0.1 | 建 GitHub 仓库，添加 `uiucwp` 为 Reporter；根 `package.json` 脚本（`install:all / dev / build / start / seed`，见 README）、`.gitignore`、`.env.example`；提交这 4 份文档 | B | P0 | 0.5h | – | ⬜ |
-| T0.2 | server 骨架：`app.js`、`config/env.js`、`db.js`、`utils/ApiError.js`、`middleware/errorHandler.js`、`utils/clock.js`、`GET /api/health`、生产环境托管 `client/dist` | A | P0 | 1h | T0.1 | ⬜ |
-| T0.3 | client 骨架：Vite + React + Router、`api/client.js`（fetch 封装，抛 `ApiError{code,message}`）、Vite 代理 `/api` → `:4000`、从 prototype 移植 `tokens.css` / `base.css` | C | P0 | 1h | T0.1 | ⬜ |
-| T0.4 | Mongoose models：User、Room、Booking、WaitlistEntry、Notification、Settings，**含全部索引**（尤其 Booking 的 partial unique multikey 索引，见 SPEC §3.3） | A | P0 | 1h | T0.2 | ⬜ |
-| T0.5 | `seed.js`：11 间房（7×4 人、4×8 人）、demo 学生 ×3、staff ×1（账号见 README，`emailVerified: true`、`isDemo: true`），`--reset` 参数 | A | P0 | 0.5h | T0.4 | ⬜ |
-| T0.6 | 部署：Atlas M0 建库 + IP 白名单 `0.0.0.0/0`；Render web service；配置环境变量；验证线上 `/api/health` 和 SPA 刷新不 404 | B | P0 | 1h | T0.2, T0.3 | ⬜ |
-| T0.7 | 公共组件：Header（logo、导航、用户菜单）、Modal、ConfirmDialog、Toast + ToastContext、StatusTag、EmptyState、Banner、Spinner/Skeleton | D | P0 | 1.5h | T0.3 | ⬜ |
+| T0.1 | 建 GitHub 仓库，添加 `uiucwp` 为 Reporter；根 `package.json` 脚本（`install:all / dev / build / start / seed`，见 README）、`.gitignore`、`.env.example`；提交这 4 份文档 | B | P0 | 0.5h | – | 🔄 差：仓库加 `uiucwp`（需仓库 owner 手动） |
+| T0.2 | server 骨架：`app.js`、`config/env.js`、`db.js`、`utils/ApiError.js`、`middleware/errorHandler.js`、`utils/clock.js`、`GET /api/health`、生产环境托管 `client/dist` | A | P0 | 1h | T0.1 | ✅ |
+| T0.3 | client 骨架：Vite + React + Router、`api/client.js`（fetch 封装，抛 `ApiError{code,message}`）、Vite 代理 `/api` → `:4000`、从 prototype 移植 `tokens.css` / `base.css` | C | P0 | 1h | T0.1 | ✅ |
+| T0.4 | Mongoose models：User、Room、Booking、WaitlistEntry、Notification、Settings，**含全部索引**（尤其 Booking 的 partial unique multikey 索引，见 SPEC §3.3） | A | P0 | 1h | T0.2 | ✅ |
+| T0.5 | `seed.js`：11 间房（7×4 人、4×8 人）、demo 学生 ×3、staff ×1（账号见 README，`emailVerified: true`、`isDemo: true`），`--reset` 参数 | A | P0 | 0.5h | T0.4 | ✅ |
+| T0.6 | 部署：Atlas M0 建库 + IP 白名单 `0.0.0.0/0`；Render web service；配置环境变量；验证线上 `/api/health` 和 SPA 刷新不 404 | B | P0 | 1h | T0.2, T0.3 | 🔄 代码和 `render.yaml` 已就绪，待建 Atlas / Render 账号 |
+| T0.7 | 公共组件：Header（logo、导航、用户菜单）、Modal、ConfirmDialog、Toast + ToastContext、StatusTag、EmptyState、Banner、Spinner/Skeleton | D | P0 | 1.5h | T0.3 | ✅ |
 
 **M0 验收**：线上 URL 能打开带 Header 的空页面，`/api/health` 返回 `{ ok: true, db: "up" }`，seed 后 Atlas 中有 11 间房。
 

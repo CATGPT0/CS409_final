@@ -37,7 +37,7 @@ We can't integrate with LibCal, so OpenRoom manages its own room inventory, seed
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18, Vite, React Router, plain CSS (responsive, mobile-first check-in) |
+| Frontend | React 18, Vite, React Router 7, plain CSS (responsive, mobile-first check-in) |
 | Backend | Node.js 20, Express, zod, node-cron |
 | Database | MongoDB Atlas, Mongoose |
 | Auth | Illinois-email sign-up with email verification, bcrypt, JWT in an httpOnly cookie |
@@ -87,7 +87,7 @@ npm run seed                 # 11 Grainger rooms + demo accounts
 npm run dev                  # API on :4000, React on :5173 (proxies /api)
 ```
 
-Open http://localhost:5173.
+Open http://localhost:5173. In development, http://localhost:5173/dev/components shows every shared UI component and checks that the API proxy works.
 
 With `EMAIL_PROVIDER=console` (the default), no email is sent. Verification links and notifications are printed in the server terminal, so you can click them from there.
 
@@ -107,7 +107,7 @@ These accounts are pre-verified and marked `isDemo`, so OpenRoom never sends rea
 | Command | What it does |
 |---|---|
 | `npm run install:all` | Install dependencies in root, `server/` and `client/` |
-| `npm run dev` | Run API (nodemon) and client (Vite) together |
+| `npm run dev` | Run API (`node --watch`) and client (Vite) together |
 | `npm run seed` | Insert rooms and demo users (`npm run seed -- --reset` wipes the database first) |
 | `npm run build` | Install everything and build the client into `client/dist` |
 | `npm start` | Start the production server (serves the API and `client/dist`) |

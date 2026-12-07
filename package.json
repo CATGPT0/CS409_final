@@ -1,0 +1,19 @@
+{
+  "name": "openroom",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenRoom: study-room booking with check-in, auto-release and waitlist (CS 409 final project)",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -k -n api,web -c blue,green \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build": "npm install --prefix server --omit=dev && npm install --prefix client --include=dev && npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "seed": "node server/src/seed.js"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

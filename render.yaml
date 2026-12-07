@@ -1,0 +1,33 @@
+# Render Blueprint (optional): New → Blueprint → pick this repo.
+# Secrets marked `sync: false` are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: openroom
+    runtime: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LIBRARY_TZ
+        value: America/Chicago
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: APP_URL
+        sync: false
+      - key: EMAIL_PROVIDER
+        value: console
+      - key: MAIL_FROM
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: OpenRoom
+      - key: BREVO_API_KEY
+        sync: false
+      - key: STAFF_EMAILS
+        sync: false
+      - key: DEMO_MODE
+        value: "true"

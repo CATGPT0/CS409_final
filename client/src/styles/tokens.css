@@ -1,0 +1,75 @@
+/* Design tokens from prototype.html (SPEC §12.3). Use these variables; avoid raw hex in components. */
+:root {
+  /* Brand */
+  --c-primary: #136e9d;
+  --c-primary-hover: #0d587f;
+  --c-primary-soft: #e8f3fa;
+  --c-primary-text: #09628b;
+  --c-logo: #156b99;
+
+  /* Text */
+  --c-text: #17334a;
+  --c-muted: #607587;
+  --c-subtle: #8296a7;
+  --c-label: #52667a;
+
+  /* Surfaces */
+  --c-bg: #f6f8fc;
+  --c-surface: #fff;
+  --c-surface-alt: #fbfdff;
+  --c-border: #e3eaf1;
+  --c-border-strong: #d9e3ee;
+  --c-chip-bg: #f1f5f8;
+  --c-chip-text: #566e81;
+
+  /* Status: background / foreground / border */
+  --c-success-bg: #e6f7ed;
+  --c-success: #197847;
+  --c-success-border: #b9e4cb;
+  --c-warning-bg: #fff3d9;
+  --c-warning: #936113;
+  --c-warning-border: #f0d9a8;
+  --c-info-bg: #e7f1ff;
+  --c-info: #2164a5;
+  --c-info-border: #c3daf5;
+  --c-danger-bg: #fff2f2;
+  --c-danger: #bd3939;
+  --c-danger-border: #f1c8c8;
+  --c-neutral-bg: #eef2f6;
+  --c-neutral: #55687a;
+  --c-neutral-border: #d9e2ea;
+
+  /* Shape */
+  --radius-sm: 6px;
+  --radius: 9px;
+  --radius-md: 11px;
+  --radius-lg: 15px;
+  --radius-xl: 16px;
+  --radius-pill: 100px;
+
+  /* Elevation */
+  --shadow-card: 0 5px 16px rgba(20, 50, 80, 0.035);
+  --shadow-panel: 0 6px 22px rgba(19, 51, 74, 0.04);
+  --shadow-pop: 0 12px 25px rgba(37, 60, 85, 0.25);
+  --shadow-modal: 0 20px 55px rgba(8, 36, 59, 0.31);
+
+  /* Layout */
+  --content-max: 1120px;
+  --header-h: 66px;
+  --touch: 44px; /* minimum touch target */
+
+  /* Type */
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --fs-xs: 11px;
+  --fs-sm: 13px;
+  --fs-base: 15px;
+  --fs-lg: 18px;
+  --fs-h2: 20px;
+  --fs-h1: 32px;
+
+  --focus-ring: 0 0 0 3px rgba(19, 110, 157, 0.35);
+  --z-header: 5;
+  --z-menu: 8;
+  --z-modal: 10;
+  --z-toast: 20;
+}
