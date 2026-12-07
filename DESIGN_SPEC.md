@@ -81,6 +81,7 @@ All timestamps are stored as UTC `Date`. `date` strings (`YYYY-MM-DD`) and `hour
   verifyTokenExpires: Date, // 24 h
   noShowCount: Number,      // rolling count, see §4
   bookingHoldUntil: Date,   // null or date until which peak-hour booking is blocked
+  isDemo: Boolean,          // seeded account: never sent real email (see §9)
   createdAt, updatedAt
 }
 ```
@@ -313,7 +314,7 @@ Every user-facing event creates a `notifications` document (in-app bell, polled 
 |---|---|---|
 | Verify account | registering user | ✉ |
 | Booking created | owner | ✉ (with .ics-style summary text) |
-| Invited to booking | registered invitees; unregistered NetIDs get an email at `netid@illinois.edu` inviting them to sign up | ✉ |
+| Invited to booking | registered invitees; unregistered NetIDs get a sign-up invite at `netid@illinois.edu` only if `EMAIL_INVITES_TO_UNREGISTERED=true` | ✉ |
 | 30-min reminder | owner + members | ✉ with Confirm / Release links (link to `/bookings?highlight=<id>`, login required) |
 | Released for no-show | owner + members | ✉ |
 | Waitlist offer (5 min) | offered user | ✉ + in-app |
@@ -324,6 +325,8 @@ Every user-facing event creates a `notifications` document (in-app bell, polled 
 * `console`: prints the email (including links) to the server log. This is the default in development, so nobody needs credentials to work locally.
 * `smtp`: Nodemailer with `SMTP_HOST/PORT/USER/PASS`, e.g. Gmail with an app password. Good for local testing with real delivery.
 * `brevo`: Brevo transactional API over HTTPS (`BREVO_API_KEY`, `MAIL_FROM`). Use this in production, because some free hosts block outbound SMTP ports.
+
+**Never email seeded or unknown people.** Seeded demo accounts use made-up `@illinois.edu` addresses that could belong to real students. The mailer routes any recipient with `isDemo: true` to `console`, whatever the provider. Invitations to unregistered NetIDs are only emailed when `EMAIL_INVITES_TO_UNREGISTERED=true` (default `false`; registered invitees still get in-app and email notices).
 
 Email failures are logged and never fail the API request or the sweep. The in-app notification always exists as a fallback. Emails to `@illinois.edu` may land in junk mail; the verify screen says "Check your junk folder".
 
