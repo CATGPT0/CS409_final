@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <title>
+   OpenRoom &mdash; Interactive Prototype
+  </title>
+  <style>
+   :root{
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:#17334a;
+  background:#f6f8fc
+}
+*{
+  box-sizing:border-box
+}
+body{
+  margin:0
+}
+button,input,select{
+  font:inherit
+}
+button{
+  cursor:pointer
+}
+header{
+  background:#fff;
+  border-bottom:1px solid #e4eaf1;
+  position:sticky;
+  top:0;
+  z-index:5
+}
+.top{
+  max-width:1120px;
+  margin:auto;
+  padding:15px 24px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:21px;
+  font-weight:800;
+  letter-spacing:-.6px
+}
+.logo{
+  background:#156b99;
+  color:white;
+  border-radius:11px;
+  padding:9px
+}
+.nav{
+  display:flex;
+  gap:6px
+}
+.nav button{
+  border:0;
+  background:transparent;
+  color:#54687c;
+  padding:10px 15px;
+  border-radius:9px
+}
+.nav button.active{
+  background:#e8f3fa;
+  color:#09628b;
+  font-weight:700
+}
+.avatar{
+  border-radius:100%;
+  height:36px;
+  width:36px;
+  background:#e9eff7;
+  color:#255a7a;
+  display:grid;
+  place-items:center;
+  font-weight:700
+}
+main{
+  max-width:1120px;
+  margin:0 auto;
+  padding:32px 24px 60px
+}
+.eyebrow{
+  color:#15709d;
+  font-size:12px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:2px
+}
+h1{
+  font-size:32px;
+  letter-spacing:-1px;
+  margin:8px 0 8px
+}
+h2{
+  font-size:20px;
+  margin:0 0 14px
+}
+.lead{
+  color:#607587;
+  margin:0 0 25px;
+  line-height:1.6
+}
+.panel{
+  background:white;
+  border:1px solid #e3eaf1;
+  border-radius:16px;
+  box-shadow:0 6px 22px rgba(19,51,74,.04);
+  padding:23px
+}
+.filter-grid{
+  display:grid;
+  grid-template-columns:2fr 1fr 1fr auto;
+  gap:13px;
+  align-items:end
+}
+.field label{
+  display:block;
+  font-size:12px;
+  font-weight:750;
+  margin-bottom:8px;
+  color:#52667a
+}
+.field select,.field input{
+  border:1px solid #d9e3ee;
+  background:#fbfdff;
+  border-radius:9px;
+  padding:11px;
+  width:100%;
+  min-height:44px
+}
+.btn{
+  border:0;
+  border-radius:9px;
+  padding:11px 17px;
+  font-weight:700;
+  background:#136e9d;
+  color:white;
+  min-height:43px
+}
+.btn:hover{
+  background:#0d587f
+}
+.btn.ghost{
+  border:1px solid #d2e1eb;
+  background:#fff;
+  color:#1b587b
+}
+.btn.ghost:hover{
+  background:#edf7fc
+}
+.btn.danger{
+  background:#fff2f2;
+  color:#bd3939;
+  border:1px solid #f1c8c8
+}
+.btn.small{
+  padding:9px 13px;
+  min-height:37px;
+  font-size:13px
+}
+.meta{
+  color:#65788c;
+  font-size:14px
+}
+.section-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  margin:28px 0 15px
+}
+.cards{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:17px
+}
+.room{
+  background:white;
+  border:1px solid #e0e9f1;
+  border-radius:15px;
+  overflow:hidden;
+  box-shadow:0 5px 16px rgba(20,50,80,.035)
+}
+.room-top{
+  height:122px;
+  background:linear-gradient(140deg,#d5e9f3,#edf5f9);
+  display:grid;
+  place-items:center;
+  position:relative
+}
+.room-top svg{
+  opacity:.75
+}
+.room-body{
+  padding:18px
+}
+.room-body h3{
+  margin:0 0 6px;
+  font-size:18px
+}
+.room-body .meta{
+  margin-bottom:15px
+}
+.tag{
+  font-weight:750;
+  border-radius:100px;
+  padding:5px 9px;
+  font-size:11px;
+  white-space:nowrap
+}
+.available{
+  background:#e6f7ed;
+  color:#197847
+}
+.wait{
+  background:#fff3d9;
+  color:#936113
+}
+.confirmed{
+  background:#e7f1ff;
+  color:#2164a5
+}
+.tags{
+  display:flex;
+  gap:5px;
+  flex-wrap:wrap;
+  margin:13px 0
+}
+.chip{
+  color:#566e81;
+  background:#f1f5f8;
+  padding:5px 8px;
+  border-radius:6px;
+  font-size:12px
+}
+.room-actions{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px
+}
+.stats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:15px;
+  margin-bottom:20px
+}
+.stat{
+  background:#fff;
+  padding:19px;
+  border:1px solid #e3eaf1;
+  border-radius:14px
+}
+.stat strong{
+  font-size:27px;
+  display:block;
+  margin-bottom:5px;
+  color:#195e89
+}
+.empty{
+  text-align:center;
+  padding:55px 20px;
+  background:white;
+  border:1px dashed #cad9e5;
+  border-radius:14px;
+  color:#61778c
+}
+.booking{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  padding:18px;
+  border-bottom:1px solid #e8edf2
+}
+.booking:last-child{
+  border:0
+}
+.booking strong{
+  font-size:17px
+}
+.booking p{
+  color:#60778b;
+  font-size:14px;
+  margin:6px 0
+}
+.actions{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap
+}
+.detail-grid{
+  display:grid;
+  grid-template-columns:1.3fr .7fr;
+  gap:20px
+}
+.slot-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin:15px 0
+}
+.slot{
+  border:1px solid #cbdde9;
+  background:#fff;
+  border-radius:9px;
+  padding:14px 10px;
+  color:#33576d;
+  font-weight:750
+}
+.slot.selected{
+  border:2px solid #1574a6;
+  color:#096e9f;
+  background:#e8f5fc
+}
+.note{
+  font-size:13px;
+  color:#62788c;
+  line-height:1.6
+}
+.rule{
+  border-radius:9px;
+  padding:13px;
+  background:#eef6fb;
+  color:#275e80;
+  font-size:13px;
+  line-height:1.5
+}
+.back{
+  border:0;
+  background:none;
+  color:#13709c;
+  padding:0;
+  margin-bottom:14px;
+  font-weight:700
+}
+.toast{
+  position:fixed;
+  bottom:25px;
+  right:24px;
+  padding:15px 20px;
+  color:#fff;
+  background:#213d54;
+  border-radius:11px;
+  box-shadow:0 12px 25px #253c5560;
+  z-index:20;
+  max-width:400px
+}
+.hide{
+  display:none!important
+}
+.modalwrap{
+  position:fixed;
+  inset:0;
+  background:#0b263c85;
+  z-index:10;
+  display:grid;
+  place-items:center;
+  padding:20px
+}
+.modal{
+  background:#fff;
+  border-radius:16px;
+  padding:27px;
+  max-width:440px;
+  width:100%;
+  box-shadow:0 20px 55px #08243b50
+}
+.modal h2{
+  margin:0 0 10px
+}
+.modal p{
+  color:#5b7081;
+  line-height:1.6
+}
+.row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px
+}
+.divider{
+  height:1px;
+  background:#e4ebf1;
+  margin:18px 0
+}
+.flow-note{
+  margin-top:30px;
+  padding:13px 16px;
+  background:#fff;
+  border:1px dashed #ccdce8;
+  border-radius:10px;
+  color:#60768a;
+  font-size:12px
+}
+.flow-note b{
+  color:#1d587d
+}
+.qr{
+  font-size:58px;
+  text-align:center;
+  background:#f3f8fb;
+  border-radius:10px;
+  padding:15px
+}
+.hint{
+  font-size:12px;
+  color:#637b8e
+}
+.tabline{
+  margin-bottom:22px
+}
+.pill{
+  padding:5px 10px;
+  border-radius:20px;
+  background:#edf6fa;
+  color:#266b8f;
+  font-size:12px;
+  font-weight:700
+}
+@media(max-width:850px){
+  .cards{
+    grid-template-columns:repeat(2,1fr)
+  }
+  .filter-grid{
+    grid-template-columns:1fr 1fr
+  }
+  .detail-grid{
+    grid-template-columns:1fr
+  }
+}
+@media(max-width:600px){
+  main{
+    padding:24px 15px
+  }
+  .top{
+    padding:12px 15px
+  }
+  .brand{
+    font-size:17px
+  }
+  .avatar{
+    display:none
+  }
+  .nav button{
+    padding:8px;
+    font-size:12px
+  }
+  .cards,.stats,.filter-grid{
+    grid-template-columns:1fr
+  }
+  .room-top{
+    height:100px
+  }
+  .booking{
+    align-items:flex-start;
+    flex-direction:column
+  }
+  .slot-grid{
+    grid-template-columns:repeat(2,1fr)
+  }
+  h1{
+    font-size:27px
+  }
+}
+  </style>
+ </head>
+ <body>
+  <header>
+   <div class="top">
+    <div class="brand">
+     <span class="logo">
+      ▦
+     </span>
+     OpenRoom
+    </div>
+    <nav class="nav">
+     <button class="active" id="nav-find" onclick="go('find')">
+      Find Rooms
+     </button>
+     <button id="nav-bookings" onclick="go('bookings')">
+      My Bookings
+     </button>
+     <button id="nav-waitlist" onclick="go('waitlist')">
+      Waitlist
+     </button>
+    </nav>
+    <div class="avatar" title="Demo account: student@illinois.edu">
+     UI
+    </div>
+   </div>
+  </header>
+  <main id="app">
+  </main>
+  <div id="modalHost">
+  </div>
+  <div class="toast hide" id="toast" role="status">
+  </div>
+  <script>
+
+
+const rooms=[{
+  id:201,name:'Room 201',floor:'2nd Floor',capacity:4,features:['Whiteboard','Display'],status:'available'
+}, {
+  id:203,name:'Room 203',floor:'2nd Floor',capacity:8,features:['Display','Power outlets'],status:'available'
+}, {
+  id:305,name:'Room 305',floor:'3rd Floor',capacity:4,features:['Whiteboard','Power outlets'],status:'busy'
+}, {
+  id:307,name:'Room 307',floor:'3rd Floor',capacity:8,features:['Display','Whiteboard'],status:'available'
+}, {
+  id:402,name:'Room 402',floor:'4th Floor',capacity:4,features:['Whiteboard'],status:'busy'
+}, {
+  id:404,name:'Room 404',floor:'4th Floor',capacity:8,features:['Display'],status:'available'
+}];
+let state={
+  page:'find',room:201,slot:'2:00 PM – 3:00 PM',capacity:'Any capacity',floor:'All floors',booking:null,waitlisted:false,waitClaimed:false,checkin:false
+};
+const app=document.getElementById('app');
+function go(page){
+  state.page=page;
+  render();
+  window.scrollTo({
+    top:0,behavior:'smooth'
+  })
+}
+function iconRoom(){
+  return `<svg width="92" height="72" viewBox="0 0 92 72" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="8" width="68" height="55" rx="6" fill="#b7d7e6" stroke="#7faec4" stroke-width="2"/><rect x="30" y="23" width="33" height="23" rx="3" fill="#fff" stroke="#6c9eb7" stroke-width="2"/><path d="M23 23h8v23h-8M63 23h8v23h-8M29 15h35" stroke="#7aa8be" stroke-width="3" stroke-linecap="round"/></svg>`
+}
+function roomcard(r){
+  let available=r.status==='available';
+  return `<div class="room"><div class="room-top">${iconRoom()}</div><div class="room-body"><div class="row"><h3>${r.name}</h3><span class="tag ${available?'available':'wait'}">${available?'Available':'Fully booked'}</span></div><div class="meta">Grainger Library · ${r.floor} · ${r.capacity} seats</div><div class="tags">${r.features.map(x=>`<span class="chip">${
+    x
+  }
+  </span>`).join('')}</div><div class="room-actions"><span class="meta">${available?'Today · 2:00 PM':'Today · Peak hours'}</span><button class="btn small ${available?'':'ghost'}" onclick="openRoom(${r.id})">${available?'View times':'Join waitlist'}</button></div></div></div>`
+}
+function findPage(){
+  let filtered=rooms.filter(r=>(state.capacity==='Any capacity'||r.capacity>=Number(state.capacity))&&(state.floor==='All floors'||r.floor===state.floor));
+  return `<div class="eyebrow">Grainger Engineering Library</div><h1>Find your next study room</h1><p class="lead">Explore rooms, book available time slots, or join the waitlist when a room is full.</p><div class="panel"><div class="filter-grid"><div class="field"><label>Building</label><select disabled><option>Grainger Engineering Library</option></select></div><div class="field"><label>Floor</label><select id="floor"><option>All floors</option><option>2nd Floor</option><option>3rd Floor</option><option>4th Floor</option></select></div><div class="field"><label>Capacity</label><select id="capacity"><option>Any capacity</option><option value="4">4+ people</option><option value="8">8+ people</option></select></div><button class="btn" onclick="applyFilters()">Search rooms</button></div></div><div class="stats" style="margin-top:20px"><div class="stat"><strong>6</strong><span class="meta">Demo study rooms</span></div><div class="stat"><strong>${rooms.filter(r=>r.status==='available').length}</strong><span class="meta">Available now (demo)</span></div><div class="stat"><strong>1</strong><span class="meta">Waitlist opportunity</span></div></div><div class="section-head"><h2>Study rooms</h2><span class="meta">${filtered.length} results</span></div><div class="cards">${filtered.map(roomcard).join('')}</div><div class="flow-note"><b>Prototype note:</b> Room availability and user actions are simulated.</div>`
+}
+function applyFilters(){
+  state.floor=document.getElementById('floor').value;
+  state.capacity=document.getElementById('capacity').value;
+  render();
+  document.getElementById('floor').value=state.floor;
+  document.getElementById('capacity').value=state.capacity
+}
+function openRoom(id){
+  state.room=id;
+  state.slot='2:00 PM – 3:00 PM';
+  go(rooms.find(r=>r.id===id).status==='busy'?'waitlist':'detail')
+}
+function detailPage(){
+  const r=rooms.find(r=>r.id===state.room);
+  return `<button class="back" onclick="go('find')">← Back to rooms</button><div class="eyebrow">Grainger Engineering Library</div><h1>${r.name}</h1><p class="lead">${r.floor} · ${r.capacity} seats · ${r.features.join(' · ')}</p><div class="detail-grid"><section class="panel"><h2>Select a time slot</h2><p class="meta">Today · Tuesday, November 17, 2026 (demo)</p><div class="slot-grid">${['2:00 PM – 3:00 PM','3:00 PM – 4:00 PM','4:00 PM – 5:00 PM','5:00 PM – 6:00 PM','6:00 PM – 7:00 PM','7:00 PM – 8:00 PM'].map(s=>`<button class="slot ${state.slot===s?'selected':''}" onclick="setSlot('${s}')">${
+    s
+  }
+  </button>`).join('')}</div><div class="divider"></div><div class="field"><label>Invite group member (optional, demo NetID)</label><input id="guest" placeholder="e.g., student2" maxlength="20"></div><p class="note">Anyone in your group can check in. A confirmation reminder appears before the reservation begins.</p><button class="btn" onclick="book()">Confirm reservation</button></section><aside class="panel"><h2>Booking rules</h2><div class="rule">✓ Up to 2 hours per day<br>✓ Up to 2 reservations per week<br>✓ Up to 14 days in advance<br>✓ Check in within 10 minutes</div><p class="note">The booking and attendance rules shown here are for this course prototype.</p></aside></div>`
+}
+function setSlot(slot){
+  state.slot=slot;
+  render()
+}
+function book(){
+  if(state.booking){
+    alert('You already have a demo booking. Cancel it from My Bookings before creating another.');
+    return
+  }
+  const guest=document.getElementById('guest').value.trim();
+  state.booking={
+    room:state.room,slot:state.slot,guest
+  };
+  state.checkin=false;
+  showModal('Booking confirmed!',`Your reservation for <b>Room ${state.room}</b> (${state.slot}) has been created. ${guest?`Group member invited: <b>${
+    escapeHtml(guest)
+  }
+  </b>.`:''}<br><br>Next, open <b>My Bookings</b> to check in or cancel.`,[{
+    text:'View my booking',call:"closeModal();go('bookings')"
+  }])
+}
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot; ',"'":'&#39;'}[x]))}
+function bookingPage(){return `<div class="eyebrow">Your dashboard</div><h1>My bookings</h1><p class="lead">Manage upcoming reservations, check in, or release a room you no longer need.</p><div class="section-head"><h2>Upcoming reservations</h2><span class="pill">student@illinois.edu · demo</span></div>${state.booking?`<div class="panel" style="padding:4px 16px"><div class="booking"><div><div class="row" style="justify-content:flex-start"><strong>Room ${state.booking.room}</strong><span class="tag ${
+    state.checkin?'available':'confirmed'
+  }
+  ">${state.checkin?'Checked in':'Reserved'}</span></div><p>Grainger Engineering Library · Tuesday, Nov 17 · ${state.booking.slot}</p><p>${state.booking.guest?'Group member: '+escapeHtml(state.booking.guest):'Personal demo booking'}</p></div><div class="actions"><button class="btn small ghost" onclick="checkIn()">${state.checkin?'Check-in complete':'Simulate QR check-in'}</button><button class="btn small danger" onclick="cancelPrompt()">Release room</button></div></div></div>`:`<div class="empty">No upcoming reservations.<br><br><button class="btn" onclick="go('find')">Find a room</button></div>`}<div class="section-head"><h2>How it works</h2></div><div class="panel"><p class="meta">Before the reservation, OpenRoom asks if your group is coming. If plans change, you can release the room early. If no one checks in within 10 minutes of the start time, the slot can be offered to the waitlist.</p></div>`}
+function checkIn(){if(state.checkin)return;showModal('Scan room QR code',`<div class="qr">▦</div><p>This simulates scanning the QR code outside Room ${state.booking.room}. In a real application, the QR code would be displayed at the room entrance.</p>`,[{text:'Complete check-in',call:"state.checkin=true; closeModal(); go('bookings'); toast('Checked in successfully!')"}])}
+function cancelPrompt(){showModal('Release this room?',`Other students will be able to use Room ${state.booking.room}. This cannot be undone in the prototype.`,[{text:'Keep reservation',call:'closeModal()',secondary:true},{text:'Yes, release room',call:"state.booking=null; state.checkin=false; closeModal(); go('bookings'); toast('Reservation released. The next waitlisted student can be notified.')"}])}
+function waitlistPage(){return `<div class="eyebrow">New opportunities</div><h1>Room waitlist</h1><p class="lead">When a reserved room is released, the next student in line has five minutes to claim it.</p><div class="panel"><div class="booking"><div><div class="row" style="justify-content:flex-start"><strong>Room 305</strong><span class="tag wait">Currently booked</span></div><p>Grainger Engineering Library · 3rd Floor · 4 seats</p><p>Today · 4:00 PM – 5:00 PM</p></div><div class="actions">${state.waitClaimed?'<span class="tag available">Claimed!</span>':state.waitlisted?'<span class="tag confirmed">You are #1 in line</span>':`<button class="btn small" onclick="joinWaitlist()">Join waitlist</button>`}</div></div></div>${state.waitlisted&&!state.waitClaimed?`<div class="panel" style="margin-top:20px; border-color:#b5dce8"><div class="row"><h2>Demo: a room just became available!</h2><span class="tag available">Released</span></div><p class="meta">You are first in line for Room 305. In the real system, this offer would expire after five minutes.</p><button class="btn" onclick="claimRoom()">Claim released room</button> <button class="btn ghost" onclick="leaveWaitlist()">Leave waitlist</button></div>`:''}<div class="flow-note"><b>Prototype simulation:</b> Join the waitlist to reveal a sample release notification. No real notifications or timers are running.</div>`}
+function joinWaitlist(){state.waitlisted=true;render();toast('You joined the Room 305 waitlist.')}
+function claimRoom(){if(state.booking){toast('Cancel your existing demo booking before claiming another room.');return}state.waitClaimed=true;state.booking={room:305,slot:'4:00 PM – 5:00 PM',guest:''};render();showModal('Room claimed!',`Room 305 has been added to My Bookings. In a real deployment, the offer expires after five minutes.`,[{text:'View booking',call:"closeModal(); go('bookings')"}])}
+function leaveWaitlist(){state.waitlisted=false;render();toast('You left the waitlist.')}
+function showModal(title,body,buttons){document.getElementById('modalHost').innerHTML=`<div class="modalwrap"><div class="modal" role="dialog" aria-modal="true"><h2>${title}</h2><div>${body}</div><div class="divider"></div><div class="actions" style="justify-content:flex-end">${buttons.map(b=>`<button class="btn ${
+    b.secondary?'ghost':''
+  }
+  " onclick="${
+    b.call
+  }
+  ">${b.text}</button>`).join('')}</div></div></div>`}
+function closeModal(){document.getElementById('modalHost').innerHTML=''}
+let toastTimer;function toast(message){const t=document.getElementById('toast');t.textContent=message;t.classList.remove('hide');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hide'),4200)}
+function render(){['find','bookings','waitlist'].forEach(x=>document.getElementById('nav-'+x).classList.toggle('active',state.page===x||(state.page==='detail'&&x==='find')));app.innerHTML=state.page==='find'?findPage():state.page==='detail'?detailPage():state.page==='bookings'?bookingPage():waitlistPage();if(state.page==='find'){document.getElementById('floor').value=state.floor;document.getElementById('capacity').value=state.capacity}}
+render();
+  </script>
+ </body>
+</html>
