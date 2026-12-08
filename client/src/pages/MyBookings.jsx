@@ -5,6 +5,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { Banner, ConfirmDialog, EmptyState, Modal, Skeleton, Spinner, StatusTag } from '../components';
 import CheckInForm from '../components/CheckInForm.jsx';
 import { hoursRangeLabel, longDateLabel, relativeDateLabel, libraryToday, timeLabel } from '../lib/time.js';
+import { CLOCK_CHANGED, serverNow } from '../lib/serverClock.js';
 
 const TABS = [
   { key: 'upcoming', label: 'Upcoming' },
@@ -34,7 +35,7 @@ function BookingRow({ b, today, highlight, onCheckIn, onRelease, onConfirm, conf
   }, [highlight]);
 
   const waiting = ['reserved', 'confirmed'].includes(b.status) && !b.canCheckIn;
-  const opensLater = waiting && new Date(b.checkinOpensAt) > new Date();
+  const opensLater = waiting && new Date(b.checkinOpensAt).getTime() > serverNow();
 
   return (
     <li ref={ref} className={`booking${highlight ? ' highlight' : ''}`}>
@@ -137,9 +138,12 @@ export default function MyBookings() {
     const ctrl = new AbortController();
     load(tab, ctrl.signal);
     const timer = tab === 'upcoming' ? setInterval(() => load('upcoming'), REFRESH_MS) : null;
+    const onClock = () => load(tab);
+    window.addEventListener(CLOCK_CHANGED, onClock);
     return () => {
       ctrl.abort();
       clearInterval(timer);
+      window.removeEventListener(CLOCK_CHANGED, onClock);
     };
   }, [tab, load]);
 

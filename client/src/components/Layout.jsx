@@ -5,8 +5,9 @@ import Header from './Header.jsx';
 import Banner from './Banner.jsx';
 import ResendVerificationButton from './ResendVerificationButton.jsx';
 import NotificationBell from './NotificationBell.jsx';
+import DemoClockBar from './DemoClockBar.jsx';
 
-/** App shell: header (with the notification bell), the "verify your email" banner, and the routed page. */
+/** App shell: header (with the notification bell), the demo clock strip, the "verify your email" banner, and the routed page. */
 export default function Layout() {
   const { user, logout } = useAuth();
   const toast = useToast();
@@ -29,6 +30,7 @@ export default function Layout() {
       {/* key: a different account gets a fresh bell (no toasts for the previous user's items). */}
       <Header user={user} onLogout={handleLogout} actions={user && <NotificationBell key={user.id} />} />
       <main id="main" className="page" tabIndex={-1}>
+        <DemoClockBar isStaff={user?.role === 'staff'} />
         {showVerify && (
           <Banner
             variant="warning"

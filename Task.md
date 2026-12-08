@@ -97,11 +97,11 @@
 |---|---|---|---|---|---|---|
 | T3.1 | `GET /staff/stats`（`$facet` 聚合）、`GET /staff/rooms`、`rotate-code`、`GET /staff/rooms/:id/qr`（PNG） | B | P2 | 1.5h | T1.4 | ⬜ |
 | T3.2 | **Staff Dashboard** 页：统计卡片、按房间的表格、按小时的柱状图（纯 CSS 或轻量图表）、每间房的 QR 码（可打印） | C | P2 | 2h | T3.1 | ⬜ |
-| T3.3 | Demo 时钟：`settings.demoClockOffsetMs`、`GET /time`、`POST /staff/demo-clock`（调整后立即执行 sweep）；Dashboard 上的「+10 min / +30 min / Reset」面板；仅在 `DEMO_MODE=true` 时可用 | B | P2 | 1h | T2.1, T3.2 | ⬜ |
+| T3.3 | Demo 时钟：`settings.demoClockOffsetMs`、`GET /time`、`POST /staff/demo-clock`（调整后立即执行 sweep）；Dashboard 上的「+10 min / +30 min / Reset」面板；仅在 `DEMO_MODE=true` 时可用 | B | P2 | 1h | T2.1, T3.2 | ✅（面板做成每页顶部的提示条，不依赖 T3.2；另加 +5 min） |
 | T3.4 | No-show hold：30 天内 ≥3 次 no-show → 7 天内不能订高峰时段；前端横幅显示解除时间 | A | P2 | 0.5h | T2.1 | ✅（随 T2.1 完成；横幅 M1 已有） |
 | T3.5 | seed 生成过去 30 天的历史预约（含 no-show 和 cancelled），让 Dashboard 有数据 | B | P2 | 0.5h | T0.5 | ⬜ |
 
-> 如果 T3.3 来不及做：视频里可以临时把 `RULES.CHECKIN_GRACE_MIN` 和 `OFFER_WINDOW_MIN` 改成 1 分钟来演示，并在旁白里说明。
+> T3.3 已完成，演示步骤见 [README → Demo clock](README.md#demo-clock)。录完视频记得点 **Reset**。
 
 ---
 

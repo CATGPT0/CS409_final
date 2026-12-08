@@ -20,6 +20,7 @@ import {
   relativeDateLabel,
   timeLabel,
 } from '../lib/time.js';
+import { CLOCK_CHANGED } from '../lib/serverClock.js';
 
 function QuotaMeter({ label, used, max }) {
   const left = Math.max(0, max - used);
@@ -121,7 +122,12 @@ export default function RoomDetail() {
   useEffect(() => {
     const ctrl = new AbortController();
     load(ctrl.signal);
-    return () => ctrl.abort();
+    const onClock = () => load();
+    window.addEventListener(CLOCK_CHANGED, onClock);
+    return () => {
+      ctrl.abort();
+      window.removeEventListener(CLOCK_CHANGED, onClock);
+    };
   }, [load]);
 
   // A different day or room starts a new selection.

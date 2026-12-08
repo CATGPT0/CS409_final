@@ -4,6 +4,7 @@ import { listRooms } from '../api/rooms.js';
 import { Banner, EmptyState, SkeletonCards } from '../components';
 import RoomCard from '../components/RoomCard.jsx';
 import { addDays, dateRange, libraryToday, relativeDateLabel, dateLabel } from '../lib/time.js';
+import { CLOCK_CHANGED } from '../lib/serverClock.js';
 
 const FEATURES = ['Whiteboard', 'Display', 'Power outlets'];
 const FLOORS = [2, 3, 4];
@@ -70,6 +71,12 @@ export default function Find() {
       });
     return () => ctrl.abort();
   }, [filters.date, filters.floor, filters.cap, featureKey, onlyNow, reloadKey]);
+
+  useEffect(() => {
+    const onClock = () => setReloadKey((k) => k + 1);
+    window.addEventListener(CLOCK_CHANGED, onClock);
+    return () => window.removeEventListener(CLOCK_CHANGED, onClock);
+  }, []);
 
   const dates = useMemo(() => dateRange(today, data?.maxDate ?? addDays(today, ADVANCE_DAYS)), [today, data?.maxDate]);
   const rooms = data?.rooms ?? [];

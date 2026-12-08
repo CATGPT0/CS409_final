@@ -172,7 +172,7 @@ These accounts are pre-verified and marked `isDemo`, so OpenRoom never sends rea
 | `SMTP_USER` / `SMTP_PASS` | for smtp | Gmail address / app password | Gmail needs 2-Step Verification and an [app password](https://myaccount.google.com/apppasswords) |
 | `BREVO_API_KEY` | for brevo | `xkeysib-…` | |
 | `EMAIL_INVITES_TO_UNREGISTERED` | | `false` | If `true`, invites to NetIDs without an account are emailed to `netid@illinois.edu` |
-| `DEMO_MODE` | | `false` | `true` enables the staff demo clock (+10 min / +30 min) for presentations |
+| `DEMO_MODE` | | `false` | `true` enables the staff demo clock for presentations (see [Demo clock](#demo-clock)) |
 
 Never commit `.env`. `.env.example` lists the names without values.
 
@@ -332,6 +332,19 @@ Check the service's **Logs** in Render first.
 | First request takes 30–60 s | Free instance was asleep | Expected; see below |
 
 **Cold starts:** free Render instances sleep after about 15 minutes of inactivity, and the first request takes 30–60 seconds. Open the site a minute before demoing, recording or grading. Background jobs (reminders, no-show release, offer expiry) also run on the first request after waking, so nothing is lost while the instance sleeps.
+
+### Demo clock
+
+With `DEMO_MODE=true` (set by the Blueprint), staff can move OpenRoom's clock forward to show auto-release and waitlist offers without waiting in real time:
+
+1. Log in as `demo.staff@illinois.edu`. A **Demo clock** strip appears at the top of every page with **+5 min / +10 min / +30 min / Reset**.
+2. Each click moves time forward for everyone and immediately runs the background job, so the toast reports what happened (e.g. "1 booking released as no-show"). Open pages reload; other browsers pick up the change within 30 s or when their window regains focus.
+3. While the clock is ahead, every user sees a strip with the shifted time, so nobody mistakes it for real time.
+4. **Press Reset when you're done.** Reset returns to real time but doesn't undo releases or offers that already happened.
+
+Typical video flow (record in the **first half of an hour**: a released hour is only offered while at least 20 minutes of it are left): student 1 books the current hour and doesn't check in; student 2 opens that hour on the room page and joins the waitlist; staff clicks **+10 min** → the booking is released and student 2 gets the offer with a 5-minute countdown → student 2 claims. **+5 min** instead shows the offer expiring and passing to the next person in line. You can also book a later hour and click forward until it's 10 minutes past its start.
+
+`GET /api/time` and `POST /api/staff/demo-clock` return 404 when `DEMO_MODE` is off.
 
 ### Room QR codes
 
