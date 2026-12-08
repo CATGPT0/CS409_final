@@ -5,6 +5,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { Banner, ConfirmDialog, Countdown, EmptyState, Modal, Skeleton, Spinner, StatusTag } from '../components';
 import { refreshNotifications } from '../components/NotificationBell.jsx';
 import { hoursRangeLabel, libraryToday, longDateLabel, relativeDateLabel, timeLabel } from '../lib/time.js';
+import { CLOCK_CHANGED } from '../lib/serverClock.js';
 
 const REFRESH_MS = 15_000; // offers last 5 minutes: notice a new one quickly
 
@@ -119,10 +120,12 @@ export default function Waitlist() {
     const timer = setInterval(() => load(), REFRESH_MS);
     const onFocus = () => load();
     window.addEventListener('focus', onFocus);
+    window.addEventListener(CLOCK_CHANGED, onFocus);
     return () => {
       ctrl.abort();
       clearInterval(timer);
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener(CLOCK_CHANGED, onFocus);
     };
   }, [load]);
 

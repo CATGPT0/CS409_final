@@ -12,8 +12,8 @@
 | 规划 | 设计文档、任务拆解、README | ✅ 完成 |
 | M0 | 骨架与部署 | ✅ 已上线 https://openroom-3iq9.onrender.com（只差 T0.1 的 `uiucwp` 权限） |
 | M1 | P0 主流程（认证、找房、预约、签到） | ✅ 已上线（`3105b64`）；只差真实邮件验收（Brevo 配置进行中，见 Q4） |
-| M2 | P1 自动释放 + waitlist + 通知 | ✅ 本地完成并测试，**待 push 部署** |
-| M3 | P2 Staff dashboard + demo 时钟 | ⬜ 未开始（T3.4 no-show hold 已随 M2 完成） |
+| M2 | P1 自动释放 + waitlist + 通知 | ✅ 已上线（`3b20776`，线上 `/api/waitlist/mine` 已存在） |
+| M3 | P2 Staff dashboard + demo 时钟 | 🔄 T3.3 demo 时钟本地完成、已测试，待 push；T3.4 随 M2 完成；T3.1 / T3.2 / T3.5 未开始 |
 | M4 | 测试、视频、提交 | ⬜ 未开始 |
 
 **距截止**：2026-12-08 23:59 CT（Final Submission，不能用 late day）。
@@ -27,7 +27,7 @@
 1. 在 [Task.md](Task.md) 的「角色分配」表里填上 A/B/C/D 对应的成员
 2. 仓库 owner：GitHub → Settings → Collaborators 添加 `uiucwp`（T0.1 剩余部分；最晚在 T4.5 前完成，对方接受邀请需要时间）
 3. 把 Atlas 连接串（数据库用户密码）私下发给队友；每人按 [README → Local development](README.md#local-development) 配好 `.env`（库名用 `openroom-dev`）
-4. M2 代码已完成：review 后 push 到 `main` 部署，线上用两个账号走一遍「不签到 → 释放 → offer → claim」（没有 demo 时钟时要真等 10 分钟，见 Task.md T3.3 的备用方案）。接下来 M3：T3.3 demo 时钟（视频要用）、T3.1 / T3.2 Staff Dashboard
+4. Demo 时钟（T3.3）已完成：push 到 `main` 部署后，线上用 staff + 两个学生账号按 [README → Demo clock](README.md#demo-clock) 走一遍「不签到 → +10 min → 释放 → offer → claim」，走完点 Reset。接下来视时间做 T3.1 / T3.2 Staff Dashboard；不做的话要改掉 README「Room QR codes」里指向 Dashboard 的说明
 5. 邮件（进行中）：Brevo 账号已建，Authorized IPs 拦截已确认关闭。剩下：在 Render 上用 **+ Add variable** 填 `MAIL_FROM`、`BREVO_API_KEY` 并重新部署，然后用自己的 `@illinois.edu` 在线上注册验收（步骤见 [README → Email](README.md#6-email-brevo)）。凭据放团队私密位置，**不要提交到 git**
 6. 全员：找出 11/17 heuristic evaluation 的反馈记录，准备填 DESIGN_SPEC §13
 
@@ -44,6 +44,10 @@
 
 | 日期 | 决策 | 原因 |
 |---|---|---|
+| 2026-12-08 | Demo 时钟的按钮放在**每页顶部的提示条**（`DemoClockBar`），只有 staff 有按钮；时钟超前时所有用户都能看到提示条和调整后的时间 | Staff Dashboard（T3.2）还没做，不能等它；录视频时 staff 窗口在哪个页面都能拨时间；学生看到提示条就不会把演示时间当成真实时间 |
+| 2026-12-08 | 按钮为 +5 / +10 / +30 min 和 Reset（SPEC 原为 +10 / +30）；只能往前拨，每次最多 1 天，总共最多 7 天；Reset 不撤销已经发生的释放和 offer | +5 = offer 有效期，可以演示 offer 过期转给下一位；往回拨会让已释放的预约和时间对不上 |
+| 2026-12-08 | 拨时间后先等正在运行的 sweep 结束，再按新时间跑一次（`runFreshSweep`） | `runSweep` 会共用正在进行的那次，而那次用的还是旧时间，toast 会显示「没有变化」 |
+| 2026-12-08 | 前端新增 `lib/serverClock.js`：`/api/time` 的 `now − 本机时间` 存在这里，`libraryToday()`、`timeAgo()`、My Bookings 的「几点开放签到」都改用它；时钟变化时派发 `demo-clock:changed`，Find / Room Detail / My Bookings / Waitlist 重新加载，铃铛刷新 | 时钟超前后，前端用本机时间会显示错误的「今天」和「X 分钟前」 |
 | 2026-12-07 | **offer 有效期间这个时段替排第一的人保留**：别人直接预约返回 `409 SLOT_HELD`（规则 #7b），房间页上显示为已订（`held: true`），可以加入 waitlist。SPEC §4 / §7 / §11.2 已同步 | SPEC 原来允许别人在 5 分钟内直接订走，「排第一的人有 5 分钟」就没有保证了 |
 | 2026-12-07 | claim 时如果时段刚被占（`SLOT_TAKEN`），这条 waitlist 退回 `waiting`，保留原来的位置（SPEC 原为 `expired`） | 不是学生的错，不应该让他失去排队位置 |
 | 2026-12-07 | WaitlistEntry 增加 `startAt` / `endAt`，以及 partial unique 索引 `uniq_offer_per_slot`（`status: 'offered'`） | sweep 可以直接按时间查询；数据库保证同一时段最多一个 offer，两次 sweep 同时运行也不会发两个 |
@@ -78,6 +82,12 @@
 | 2026-12-07 | 不做：LibCal 集成、找回密码、推送通知、多建筑 seed | 时间不够；数据模型支持以后扩展 |
 
 ## 变更日志
+
+### 2026-12-08（T3.3 Demo 时钟）
+- server：`services/demoClock.js`（`timeInfo`、`shiftDemoClock`、`resetDemoClock`，偏移量同时写内存和 `settings`）、`routes/time.js`（`GET /api/time`，公开，挂在 `maybeSweep` 之前）、`routes/staff.js`（`requireAuth + requireRole('staff')`，`POST /staff/demo-clock`；T3.1 的接口也放这里）、`jobs/sweep.js` 新增 `runFreshSweep()`；`DEMO_MODE` 关闭时两个接口都返回 404 `DEMO_MODE_OFF`
+- client：`components/DemoClockBar.jsx`（挂在 Layout）、`api/time.js`、`lib/serverClock.js`；`lib/time.js` 的 `libraryToday` / `timeAgo` 默认用服务器时间；Find / RoomDetail / MyBookings / Waitlist 监听 `demo-clock:changed`
+- 文档：README 新增「Demo clock」一节（含视频演示步骤）、SPEC §10 / §11.6、Task.md T3.3、`.env.example`
+- 测试（内存 MongoDB 副本集，未提交到仓库）：API 30 项（权限 401 / 403、参数校验、拨到第二天 2:12 PM → no-show 释放 → s2 收到 offer 和通知 → +5 min offer 过期 → s3 拿到并 claim 成功、7 天上限、Reset、偏移量写入 settings、`DEMO_MODE` 关闭时 404）；Playwright 15 项（学生在真实时间看不到提示条、staff 点 +10 min 后 toast 显示释放结果、学生页面获得焦点后出现 offer 卡片且倒计时按服务器时间、History 显示 No-show、375 px 无横向滚动、UI 上 Reset、无 JS 报错）
 
 ### 2026-12-07（M2）
 - 新依赖（server）：`node-cron`

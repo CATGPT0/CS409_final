@@ -291,6 +291,14 @@
   color: inherit;
 }
 
+/* Demo clock strip (DemoClockBar): staff buttons wrap instead of squeezing the text */
+.demo-clock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
 /* ---- Empty state ---- */
 .empty {
   text-align: center;

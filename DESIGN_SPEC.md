@@ -345,9 +345,10 @@ Email failures are logged and never fail the API request or the sweep. The in-ap
 The video needs to show "no check-in after 10 min → released → waitlist offer" without waiting 10 real minutes.
 
 * When `DEMO_MODE=true`, `clock.now()` returns `Date.now() + settings.demoClockOffsetMs`.
-* Staff dashboard shows a **Demo time** panel: "+10 min", "+30 min", "Reset". Each click updates the offset and runs `runSweep()` immediately.
-* `GET /api/time` returns the server's current (possibly shifted) time; the client uses it for countdowns.
-* With `DEMO_MODE` unset, the panel and endpoint are disabled (404).
+* A **Demo clock** strip at the top of every page (`DemoClockBar` in the layout) gives staff "+5 min" (offer window), "+10 min" (check-in grace), "+30 min" (reminder lead) and "Reset". Each click updates the offset (memory + `settings`) and runs the sweep immediately at the new time; the toast summarizes what changed. The clock only moves forward, at most 1 day per click and 7 days in total. Reset returns to real time but does not undo releases or offers.
+* While the clock is ahead, **every** user sees the strip with the shifted time (visibility of system status: nobody mistakes demo time for real time).
+* `GET /api/time` → `{ demoMode, now, offsetMs }` (public). The client stores `now − device time` and uses it for "check-in opens", "5 min ago" and today's date; pages reload when the offset changes.
+* With `DEMO_MODE` unset, `GET /api/time` and `POST /api/staff/demo-clock` return 404 `DEMO_MODE_OFF` and the strip is hidden.
 
 ---
 
@@ -460,7 +461,7 @@ Join errors: `409 ALREADY_BOOKED` (your own booking), `409 SLOT_AVAILABLE` (free
 
 `GET /staff/rooms` (includes `checkinCode`), `POST /staff/rooms/:id/rotate-code`, `GET /staff/rooms/:id/qr` (PNG of `${APP_URL}/checkin/:roomId?code=…`).
 
-Demo only: `GET /time`, `POST /staff/demo-clock { addMinutes | reset }`.
+Demo only (§10): `GET /time` → `{ demoMode, now, offsetMs }`; `POST /staff/demo-clock { addMinutes: 1–1440 } | { reset: true }` → `{ demoMode, now, offsetMs, sweep }`, where `sweep` holds the per-step counts of the sweep it ran.
 
 ### 11.7 Misc
 

@@ -211,6 +211,15 @@ export function runSweep(now) {
   return inFlight;
 }
 
+/**
+ * Like runSweep(), but never shares a run that started before the call. Used after the demo clock
+ * moves: a run already in progress is still using the old time, so wait for it and start another.
+ */
+export async function runFreshSweep() {
+  if (inFlight) await inFlight.catch(() => {});
+  return runSweep();
+}
+
 /** Starts the every-minute schedule. Returns the cron task (call .stop() on shutdown). */
 export function startSweepJob() {
   return cron.schedule('* * * * *', () => {

@@ -1,9 +1,11 @@
 // Date/time display helpers. Booking dates and hours are library-local (America/Chicago), so
 // timestamps are always formatted in that zone, whatever the viewer's device zone is.
+import { serverNow } from './serverClock.js';
+
 export const LIBRARY_TZ = 'America/Chicago';
 
 /** Today's date 'YYYY-MM-DD' in library time (used until the server's `today` arrives). */
-export function libraryToday(now = new Date()) {
+export function libraryToday(now = new Date(serverNow())) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: LIBRARY_TZ }).format(now);
 }
 
@@ -83,7 +85,7 @@ export function dateTimeLabel(iso) {
 export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** ISO timestamp → 'just now' / '5 min ago' / '2 h ago' / 'Tue, Dec 8 at 1:55 PM'. */
-export function timeAgo(iso, now = Date.now()) {
+export function timeAgo(iso, now = serverNow()) {
   const min = Math.round((now - new Date(iso).getTime()) / 60_000);
   if (min < 1) return 'just now';
   if (min < 60) return `${min} min ago`;

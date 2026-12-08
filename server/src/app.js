@@ -11,6 +11,8 @@ import roomsRouter from './routes/rooms.js';
 import bookingsRouter from './routes/bookings.js';
 import waitlistRouter from './routes/waitlist.js';
 import notificationsRouter from './routes/notifications.js';
+import timeRouter from './routes/time.js';
+import staffRouter from './routes/staff.js';
 import { maybeSweep } from './middleware/maybeSweep.js';
 import { apiNotFound, errorHandler } from './middleware/errorHandler.js';
 
@@ -39,13 +41,14 @@ export function createApp() {
   // ---- API ----
   const api = express.Router();
   api.use(healthRouter);
+  api.use(timeRouter); // also before the sweep: every open page polls /time in demo mode
   api.use(maybeSweep); // after /health: Render's health checks shouldn't depend on the sweep
   api.use('/auth', authRouter);
   api.use('/rooms', roomsRouter);
   api.use('/bookings', bookingsRouter);
   api.use('/waitlist', waitlistRouter);
   api.use('/notifications', notificationsRouter);
-  // T3.1 /staff
+  api.use('/staff', staffRouter);
   api.use(apiNotFound);
   app.use('/api', api);
 
