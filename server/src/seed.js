@@ -1,6 +1,7 @@
 // Seeds Grainger's 11 group rooms and the demo accounts from README.md.
 //
 //   npm run seed              insert missing rooms/users (safe to re-run; keeps existing data)
+//   npm run seed -- --history add historical samples to an initialized development database
 //   npm run seed -- --reset   DROP the whole database first, then seed
 //
 // Room numbers, floors and features are placeholders (PROGRESS.md Q3): check them against LibCal.
@@ -9,6 +10,7 @@ import bcrypt from 'bcryptjs';
 import { env, assertEnv } from './config/env.js';
 import { connectDB, disconnectDB } from './db.js';
 import { User, Room, Booking, WaitlistEntry, Notification, Settings } from './models/index.js';
+import { seedBookingHistory } from './seedBookingHistory.js';
 import { randomRoomCode } from './utils/codes.js';
 
 const BUILDING = 'Grainger Engineering Library';
@@ -83,8 +85,19 @@ async function seedUsers() {
 
 async function main() {
   const reset = process.argv.includes('--reset');
+  const history = process.argv.includes('--history');
+  if (history && reset) throw new Error('Run --history separately from --reset.');
   assertEnv(['MONGODB_URI']);
   await connectDB();
+
+  if (history) {
+    if (env.isProd || mongoose.connection.name === 'openroom') {
+      throw new Error('Historical samples are for development databases.');
+    }
+    const inserted = await seedBookingHistory();
+    console.log(`[seed] historical bookings: ${inserted} new`);
+    return;
+  }
 
   if (reset) {
     console.log(`[seed] --reset: dropping database "${mongoose.connection.name}"`);

@@ -87,21 +87,21 @@
 
 **M2 验收**：用户 A 预约后不签到 → 10 分钟后（或 demo 时钟 +10 分钟）自动释放 → 排第一的用户 B 收到站内通知和邮件 → B 在 5 分钟内 claim 成功；B 不 claim 则 offer 转给 C。
 
-> ✅ 12/7 本地验证通过（内存 MongoDB 副本集）：API 测试 70 项（上面整条链路，外加 decline、双击 claim 只成功一次、并行 sweep 只发一个 offer、claim 时时段被占回到 waiting、check-in → completed、no-show hold、通知 API）；浏览器流程（offer 卡片倒计时、铃铛、加入 waitlist、claim、I'm coming，1280 / 375 px 无报错、无横向滚动）。**尚未部署**：push 到 `main` 后上线。
+> ✅ 本地验证覆盖自动释放、候补递补与认领、并发保护、通知及移动端流程。候补 API 已上线，线上完整验收见 T4.1。
 
 ---
 
-## M3 · P2 Staff 与演示工具（12/8 傍晚，按剩余时间决定）
+## M3 · P2 Staff 与演示工具
 
 | ID | 任务 | 角色 | 优先级 | 估时 | 依赖 | 状态 |
 |---|---|---|---|---|---|---|
-| T3.1 | `GET /staff/stats`（`$facet` 聚合）、`GET /staff/rooms`、`rotate-code`、`GET /staff/rooms/:id/qr`（PNG） | B | P2 | 1.5h | T1.4 | ⬜ |
-| T3.2 | **Staff Dashboard** 页：统计卡片、按房间的表格、按小时的柱状图（纯 CSS 或轻量图表）、每间房的 QR 码（可打印） | C | P2 | 2h | T3.1 | ⬜ |
+| T3.1 | `GET /staff/stats`（`$facet` 聚合）、`GET /staff/rooms`、`rotate-code`、`GET /staff/rooms/:id/qr`（PNG） | B | P2 | 1.5h | T1.4 | ✅ 房间和 QR 已推送，统计 API 已本地验证 |
+| T3.2 | **Staff Dashboard** 页包含日期筛选、统计卡片、按房间表格、按小时图表，以及 QR 预览、打印和房间码轮换 | C | P2 | 2h | T3.1 | ✅ 房间管理已推送，统计页面已本地验证 |
 | T3.3 | Demo 时钟：`settings.demoClockOffsetMs`、`GET /time`、`POST /staff/demo-clock`（调整后立即执行 sweep）；Dashboard 上的「+10 min / +30 min / Reset」面板；仅在 `DEMO_MODE=true` 时可用 | B | P2 | 1h | T2.1, T3.2 | ✅（面板做成每页顶部的提示条，不依赖 T3.2；另加 +5 min） |
 | T3.4 | No-show hold：30 天内 ≥3 次 no-show → 7 天内不能订高峰时段；前端横幅显示解除时间 | A | P2 | 0.5h | T2.1 | ✅（随 T2.1 完成；横幅 M1 已有） |
-| T3.5 | seed 生成过去 30 天的历史预约（含 no-show 和 cancelled），让 Dashboard 有数据 | B | P2 | 0.5h | T0.5 | ⬜ |
+| T3.5 | `npm run seed -- --history` 为开发库生成过去 30 天的历史预约样例 | B | P2 | 0.5h | T0.5 | ✅ 已验证重复运行不会重复插入 |
 
-> T3.3 已完成，演示步骤见 [README → Demo clock](README.md#demo-clock)。录完视频记得点 **Reset**。
+> M3 已实现并本地联调。房间管理和时钟已合入远端 `main`，统计和历史样例待推送。演示步骤见 [README → Demo clock](README.md#demo-clock) 和 [README → Staff dashboard](README.md#staff-dashboard)。录完视频记得点 **Reset**。
 
 ---
 
@@ -109,8 +109,8 @@
 
 | ID | 任务 | 角色 | 估时 | 状态 |
 |---|---|---|---|---|
-| T4.1 | 跑一遍下面的端到端测试清单，修 bug | 全员 | 1h | ⬜ |
-| T4.2 | 响应式检查（375 / 768 / 1280 px）、键盘可操作、焦点样式、颜色以外的状态提示 | D | 0.5h | ⬜ |
+| T4.1 | 跑一遍下面的端到端测试清单，修 bug | 全员 | 1h | 🔄 关键流程已本地联调，待线上验收和真实邮件验证 |
+| T4.2 | 响应式检查（375 / 768 / 1280 px）、键盘可操作、焦点样式、颜色以外的状态提示 | D | 0.5h | 🔄 Staff 统计已检查三种宽度，待全站键盘与响应式验收 |
 | T4.3 | 把 11/17 heuristic evaluation 的真实反馈填进 DESIGN_SPEC §13，每条对应一处修改 | 全员 | 0.5h | ⬜ |
 | T4.4 | 录 ≤3 分钟视频（脚本见下） | D（主）+ 全员 | 1.5h | ⬜ |
 | T4.5 | 最终部署；README 填入线上链接和视频链接；确认 `uiucwp` 有仓库权限；填写 Google Form | B | 0.5h | ⬜ |

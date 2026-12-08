@@ -446,20 +446,44 @@ Join errors: `409 ALREADY_BOOKED` (your own booking), `409 SLOT_AVAILABLE` (free
 
 ### 11.6 Staff (`role: staff`)
 
-`GET /staff/stats?from=2026-11-01&to=2026-12-08`
+`GET /staff/stats?from=2026-12-07&to=2026-12-07`
 
 ```json
 {
-  "totals": { "bookings": 312, "checkedIn": 241, "noShows": 38, "cancelled": 33, "waitlistClaims": 19 },
-  "noShowRate": 0.136,
-  "utilizationRate": 0.58,
-  "byRoom": [{ "room": "Room 201", "bookings": 40, "noShowRate": 0.1, "utilization": 0.62 }],
-  "byHour": [{ "hour": 14, "bookings": 51, "noShows": 9 }]
+  "from": "2026-12-07",
+  "to": "2026-12-07",
+  "totals": { "bookings": 4, "checkedIn": 2, "noShows": 1, "cancelled": 1, "waitlistClaims": 1 },
+  "noShowRate": 0.3333333333333333,
+  "utilizationRate": 0.21428571428571427,
+  "usedHours": 3,
+  "bookableHours": 14,
+  "byRoom": [{
+    "id": "674870c15cf72d074b043a21",
+    "room": "Room 201",
+    "bookings": 4,
+    "noShowRate": 0.3333333333333333,
+    "utilization": 0.21428571428571427,
+    "usedHours": 3,
+    "bookableHours": 14
+  }],
+  "byHour": [
+    { "hour": 8, "bookings": 1, "noShows": 0 },
+    { "hour": 9, "bookings": 1, "noShows": 0 },
+    { "hour": 11, "bookings": 1, "noShows": 0 },
+    { "hour": 12, "bookings": 1, "noShows": 1 },
+    { "hour": 13, "bookings": 1, "noShows": 0 }
+  ]
 }
 ```
-`noShowRate = noShows / (checkedIn + noShows)`; `utilizationRate = checked-in hours / bookable hours` in range. Implemented with `$match → $facet` over `bookings`.
+The date bounds are inclusive in the library's time zone. With both omitted, the API returns the last 30 calendar days, including today. An invalid or reversed range returns `400`. The aggregation uses `$match` and `$facet` over `bookings`.
 
-`GET /staff/rooms` (includes `checkinCode`), `POST /staff/rooms/:id/rotate-code`, `GET /staff/rooms/:id/qr` (PNG of `${APP_URL}/checkin/:roomId?code=…`).
+- `noShowRate` divides no-shows by check-ins plus no-shows. A booking that has since completed remains a check-in.
+- `utilizationRate` divides `usedHours` by `bookableHours`. Used time starts at the later of check-in and the booked start, and ends at the earliest of release, booking end, or current server time. Bookable hours use the current schedule of active rooms for the full selected dates. An inactive room can still have historical booking counts. Rates are `null` when the denominator is zero.
+- `waitlistClaims` counts bookings with `source: 'waitlist'`. The hourly rows count each hour covered by a reservation. A two-hour reservation counts once in `totals.bookings` and once in each relevant hourly row.
+
+`GET /staff/rooms` returns `{ rooms }`, with `active` and `checkinCode` on each room. `POST /staff/rooms/:id/rotate-code` returns the updated `{ room }`. `GET /staff/rooms/:id/qr` returns a PNG of `${APP_URL}/checkin/:roomId?code=…` using the current code.
+
+For development, `npm run seed -- --history` adds sample bookings for the previous 30 complete days. The samples belong to a dedicated demo account and are inserted once per room and date.
 
 Demo only (§10): `GET /time` → `{ demoMode, now, offsetMs }`; `POST /staff/demo-clock { addMinutes: 1–1440 } | { reset: true }` → `{ demoMode, now, offsetMs, sweep }`, where `sweep` holds the per-step counts of the sweep it ran.
 
@@ -482,7 +506,7 @@ Demo only (§10): `GET /time` → `{ demoMode, now, offsetMs }`; `POST /staff/de
 | `/bookings` | **My Bookings**: Upcoming / History tabs | auth |
 | `/waitlist` | **Waitlist**: my entries, live offer card with countdown | auth |
 | `/checkin/:roomId?code=` | QR landing: one big "Check in to Room 201" button | auth (redirects back after login) |
-| `/staff` | **Staff Dashboard**: stats, per-room table, QR codes, demo clock | staff |
+| `/staff` | **Staff Dashboard** with date-filtered statistics, room and hourly breakdowns, QR printing and code rotation | staff |
 | `*` | 404 | – |
 
 ### 12.2 Structure

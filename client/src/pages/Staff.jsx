@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { listStaffRooms, rotateStaffRoomCode } from '../api/staff.js';
 import { Banner, ConfirmDialog, EmptyState, PageLoading, StatusTag } from '../components';
 import StaffRoomQr from '../components/StaffRoomQr.jsx';
+import StaffStats from '../components/StaffStats.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 
 export default function Staff() {
@@ -49,6 +50,7 @@ export default function Staff() {
   return (
     <>
       <h1>Staff dashboard</h1>
+      <StaffStats />
       <section aria-labelledby="staff-rooms-heading">
         <div className="section-head">
           <h2 id="staff-rooms-heading">Rooms</h2>

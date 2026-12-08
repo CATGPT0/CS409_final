@@ -815,6 +815,113 @@
     padding: 18px 14px;
   }
 }
+.staff-stats-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.staff-stats-filter .field {
+  flex: 1 1 165px;
+  min-width: 0;
+  margin: 0;
+}
+
+.staff-stats-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.staff-stats-summary dd {
+  margin: 4px 0 0;
+  color: var(--c-text);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+
+.staff-usage-note {
+  margin: 0;
+}
+
+.staff-stats-table {
+  overflow-x: auto;
+}
+
+.staff-stats-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.staff-stats-table :is(td, th) {
+  padding: 8px;
+  border-bottom: 1px solid var(--c-border);
+  vertical-align: top;
+}
+
+.staff-hour-table {
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.staff-hour-note {
+  margin: 0 0 12px;
+}
+
+.staff-hour-table :is(th, td) {
+  vertical-align: middle;
+}
+
+.staff-hour-table thead th:first-child {
+  width: clamp(4rem, 12vw, 6rem);
+}
+
+.staff-hour-table .staff-hour-bookings-heading {
+  text-align: right;
+}
+
+.staff-hour-table .staff-hour-no-shows {
+  width: clamp(6.25rem, 20vw, 10rem);
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid var(--c-border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.staff-hour-table tbody th {
+  white-space: nowrap;
+}
+
+.staff-hour-bookings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--hour-count-width);
+  align-items: center;
+  gap: clamp(8px, 2vw, 16px);
+}
+
+.staff-hour-count {
+  font-weight: 750;
+  text-align: right;
+}
+
+.staff-hour-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--c-primary-soft);
+}
+
+.staff-hour-bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c-primary);
+}
+
 .staff-rooms {
   margin: 0;
   padding: 0;

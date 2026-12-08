@@ -29,7 +29,7 @@ The core loop: **book → confirm → check in → or release**.
 - **Automatic release**: if nobody checks in within 10 minutes, the room is released.
 - **Smart waitlist**: when a room frees up, the first student in line gets a 5-minute offer to claim it. If they don't claim it, the offer goes to the next student.
 - **No-show holds**: 3 no-shows in 30 days blocks peak-hour booking for 7 days.
-- **Staff dashboard**: utilization, no-show rates by room and by hour, and printable room QR codes.
+- **Staff dashboard** with date-filtered totals, no-show rates and room usage by room, hourly booking and no-show counts, and printable room QR codes with code rotation.
 
 We can't integrate with LibCal, so OpenRoom manages its own room inventory, seeded with Grainger's room counts, capacities and rules.
 
@@ -150,6 +150,7 @@ These accounts are pre-verified and marked `isDemo`, so OpenRoom never sends rea
 | `npm run install:all` | Install dependencies in root, `server/` and `client/` |
 | `npm run dev` | Run API (`node --watch`) and client (Vite) together |
 | `npm run seed` | Insert rooms and demo users (`npm run seed -- --reset` wipes the database first) |
+| `npm run seed -- --history` | Add 30 days of sample bookings to an initialized development database |
 | `npm run build` | Install everything and build the client into `client/dist` |
 | `npm start` | Start the production server (serves the API and `client/dist`) |
 
@@ -189,7 +190,7 @@ The whole app is a single Render web service. Express serves `/api/*` and the bu
 | URL | https://openroom-3iq9.onrender.com |
 | Render | Web service `openroom` (Free), created from the Blueprint in [`render.yaml`](render.yaml); auto-deploys on every push to `main` |
 | Database | MongoDB Atlas M0, cluster `cluster0.4nmqbig.mongodb.net`: database `openroom` (production), `openroom-dev` (local development) |
-| Email | Brevo (`EMAIL_PROVIDER=brevo`; `MAIL_FROM` and `BREVO_API_KEY` are set in Render, see [step 6](#6-email-brevo)) |
+| Email | The Render Blueprint selects Brevo. Confirm `MAIL_FROM` and `BREVO_API_KEY` in Render and verify delivery with a real account. See [step 6](#6-email-brevo). |
 
 Credentials (database password, `JWT_SECRET`, Brevo key) are kept in the team's private notes and in Render's **Environment** page. Never put them in git, in a chat, or in an issue.
 
@@ -346,9 +347,19 @@ Typical video flow (record in the **first half of an hour**: a released hour is 
 
 `GET /api/time` and `POST /api/staff/demo-clock` return 404 when `DEMO_MODE` is off.
 
+### Staff dashboard
+
+Sign in as staff and open `/staff`. Under **Statistics**, choose a start and end date and select **Apply dates**. Both dates are included and use the library's time zone. The default range is the last 30 calendar days, including today.
+
+- **No-show rate** divides no-shows by check-ins plus no-shows. **Room usage** divides time used after check-in by bookable time. Bookable time uses active rooms' current opening hours, and the use of a room ends when it is released early or its booked time ends.
+- **Bookings by hour** includes each hour covered by a reservation. A two-hour reservation contributes once to the overall booking total and once to each of its two hours. No-shows are included in each hourly booking total.
+- **Rooms** shows room details, the current check-in code, and controls to preview, print, or rotate the code.
+
+To populate the dashboard for a local demo, first initialize the rooms with `npm run seed` if needed. Point `MONGODB_URI` at `openroom-dev` and run `npm run seed -- --history`. The command adds sample bookings from the previous 30 complete days, including completed bookings, cancellations, no-shows and waitlist claims. Running it again on the same date inserts no duplicates. The dashboard counts sample and existing bookings in the selected range.
+
 ### Room QR codes
 
-Log in as staff → **Staff Dashboard → Rooms** → print each room's QR code. The QR opens `APP_URL/checkin/<roomId>?code=<roomCode>`. **Rotate code** invalidates old printouts.
+Under **Staff → Rooms**, choose **View QR → Print QR** and post the sign at the corresponding room. Students scan it or enter the printed six-character code from **My Bookings → Check in**. **Rotate code** invalidates old printouts, so print and replace the sign after rotating.
 
 ---
 

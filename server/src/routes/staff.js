@@ -6,12 +6,25 @@ import { env } from '../config/env.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { Room } from '../models/index.js';
 import { resetDemoClock, shiftDemoClock } from '../services/demoClock.js';
+import { getStaffStats } from '../services/staffStats.js';
 import { ApiError } from '../utils/ApiError.js';
+import { addDays, isValidDateStr, todayStr } from '../utils/clock.js';
 import { randomRoomCode } from '../utils/codes.js';
 import { validate } from '../utils/validate.js';
 
 const router = Router();
 router.use(requireAuth, requireRole('staff'));
+
+const statsDate = z.string().refine(isValidDateStr, { error: 'Use a valid date in YYYY-MM-DD format.' });
+const statsQuery = z.object({ from: statsDate.optional(), to: statsDate.optional() });
+
+router.get('/stats', async (req, res) => {
+  const query = validate(statsQuery, req.query);
+  const to = query.to ?? todayStr();
+  const from = query.from ?? addDays(to, -29);
+  if (from > to) throw ApiError.badRequest('The start date must be on or before the end date.');
+  res.set('Cache-Control', 'no-store').json(await getStaffStats({ from, to }));
+});
 
 function staffRoomDTO(room) {
   return { ...room.toDTO(), active: room.active, checkinCode: room.checkinCode };

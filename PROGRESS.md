@@ -3,7 +3,7 @@
 > 每完成一个任务、做出一个设计决定或遇到阻塞，就在这里加一行（最新的写在最上面）。
 > 任务定义见 [Task.md](Task.md)，设计见 [DESIGN_SPEC.md](DESIGN_SPEC.md)。
 
-## 当前状态（2026-12-07）
+## 当前状态（2026-12-08）
 
 | 里程碑 | 内容 | 状态 |
 |---|---|---|
@@ -11,14 +11,14 @@
 | Part B | Prototype + heuristic evaluation | ✅ 已完成（11/17，`prototype.html`） |
 | 规划 | 设计文档、任务拆解、README | ✅ 完成 |
 | M0 | 骨架与部署 | ✅ 已上线 https://openroom-3iq9.onrender.com（只差 T0.1 的 `uiucwp` 权限） |
-| M1 | P0 主流程（认证、找房、预约、签到） | ✅ 已上线（`3105b64`）；只差真实邮件验收（Brevo 配置进行中，见 Q4） |
+| M1 | P0 主流程（认证、找房、预约、签到） | ✅ 已上线（`3105b64`），真实邮件验收待确认（见 Q4） |
 | M2 | P1 自动释放 + waitlist + 通知 | ✅ 已上线（`3b20776`，线上 `/api/waitlist/mine` 已存在） |
-| M3 | P2 Staff dashboard + demo 时钟 | 🔄 T3.3 demo 时钟本地完成、已测试，待 push；T3.4 随 M2 完成；T3.1 / T3.2 / T3.5 未开始 |
-| M4 | 测试、视频、提交 | ⬜ 未开始 |
+| M3 | P2 Staff Dashboard、演示时钟与历史样例 | ✅ 全部已实现并本地联调。房间管理、QR 和时钟已合入远端 `main`（`1f355c3`），统计和历史样例待提交与推送 |
+| M4 | 测试、视频、提交 | 🔄 关键流程已本地验证，待最终部署、线上验收、设计评估记录、视频和表单 |
 
-**距截止**：2026-12-08 23:59 CT（Final Submission，不能用 late day）。
+**最终提交截止时间**为 2026-12-08 23:59 CT（不能用 late day）。
 
-**代码进度**：M2 已完成（本地）：sweep 定时任务（提醒、no-show 释放、offer 过期 / 补发、完成、过期 waitlist、no-show hold）、waitlist（加入、排队位置、5 分钟 offer、claim 事务、decline / leave）、站内通知 + 邮件、「I'm coming」、通知铃铛、Waitlist 页、房间页点已订时段加入 waitlist。M1 已完成：注册 / 登录 / 邮箱验证、找房、房间详情与预约（8 条规则）、My Bookings（释放）、签到（QR 落地页 + 手动输入房间码）。M0 骨架：根脚本、Express server（health、错误处理、生产环境托管 SPA）、6 个 Mongoose model（含全部索引）、seed、React 客户端（路由、API 封装、样式、公共组件）。开发时可在 `/dev/components` 查看全部公共组件，并检查 `/api` 代理是否通。
+学生端已实现认证、找房、预约和签到。自动释放、候补认领和站内通知已上线。Staff Dashboard 已实现房间管理、二维码预览和打印、房间码轮换、日期筛选和使用统计。开发库可用 `npm run seed -- --history` 生成演示数据。
 
 **线上环境**：https://openroom-3iq9.onrender.com（Render 免费实例，由 `render.yaml` Blueprint 创建，push 到 `main` 自动部署）。数据库是 Atlas M0 `cluster0.4nmqbig`：线上用 `openroom` 库，本地开发用 `openroom-dev` 库。完整步骤和排错见 [README → Deployment](README.md#deployment-render--mongodb-atlas)。
 
@@ -27,9 +27,9 @@
 1. 在 [Task.md](Task.md) 的「角色分配」表里填上 A/B/C/D 对应的成员
 2. 仓库 owner：GitHub → Settings → Collaborators 添加 `uiucwp`（T0.1 剩余部分；最晚在 T4.5 前完成，对方接受邀请需要时间）
 3. 把 Atlas 连接串（数据库用户密码）私下发给队友；每人按 [README → Local development](README.md#local-development) 配好 `.env`（库名用 `openroom-dev`）
-4. Demo 时钟（T3.3）已完成：push 到 `main` 部署后，线上用 staff + 两个学生账号按 [README → Demo clock](README.md#demo-clock) 走一遍「不签到 → +10 min → 释放 → offer → claim」，走完点 Reset。接下来视时间做 T3.1 / T3.2 Staff Dashboard；不做的话要改掉 README「Room QR codes」里指向 Dashboard 的说明
+4. 提交并推送 Staff 统计和历史样例，确认 Render 部署对应版本。线上检查 Staff 统计、QR 签到，以及「未签到 → 释放 → 候补收到并认领 offer」。验证后在演示时钟点 **Reset**。
 5. 邮件（进行中）：Brevo 账号已建，Authorized IPs 拦截已确认关闭。剩下：在 Render 上用 **+ Add variable** 填 `MAIL_FROM`、`BREVO_API_KEY` 并重新部署，然后用自己的 `@illinois.edu` 在线上注册验收（步骤见 [README → Email](README.md#6-email-brevo)）。凭据放团队私密位置，**不要提交到 git**
-6. 全员：找出 11/17 heuristic evaluation 的反馈记录，准备填 DESIGN_SPEC §13
+6. 将 11/17 的真实评估反馈及对应修订补到 [DESIGN_SPEC §13](DESIGN_SPEC.md#13-heuristic-evaluation-and-revisions)，再补视频链接并提交 Google Form。
 
 ## 待确认 / 阻塞
 
@@ -44,7 +44,7 @@
 
 | 日期 | 决策 | 原因 |
 |---|---|---|
-| 2026-12-08 | Demo 时钟的按钮放在**每页顶部的提示条**（`DemoClockBar`），只有 staff 有按钮；时钟超前时所有用户都能看到提示条和调整后的时间 | Staff Dashboard（T3.2）还没做，不能等它；录视频时 staff 窗口在哪个页面都能拨时间；学生看到提示条就不会把演示时间当成真实时间 |
+| 2026-12-08 | Demo 时钟放在全站顶部的 `DemoClockBar`，Staff 可以调时。时钟超前时，学生也能看到调整后的时间 | Staff 在预约和候补流程中可以直接操作，学生可以看到页面使用的时间 |
 | 2026-12-08 | 按钮为 +5 / +10 / +30 min 和 Reset（SPEC 原为 +10 / +30）；只能往前拨，每次最多 1 天，总共最多 7 天；Reset 不撤销已经发生的释放和 offer | +5 = offer 有效期，可以演示 offer 过期转给下一位；往回拨会让已释放的预约和时间对不上 |
 | 2026-12-08 | 拨时间后先等正在运行的 sweep 结束，再按新时间跑一次（`runFreshSweep`） | `runSweep` 会共用正在进行的那次，而那次用的还是旧时间，toast 会显示「没有变化」 |
 | 2026-12-08 | 前端新增 `lib/serverClock.js`：`/api/time` 的 `now − 本机时间` 存在这里，`libraryToday()`、`timeAgo()`、My Bookings 的「几点开放签到」都改用它；时钟变化时派发 `demo-clock:changed`，Find / Room Detail / My Bookings / Waitlist 重新加载，铃铛刷新 | 时钟超前后，前端用本机时间会显示错误的「今天」和「X 分钟前」 |
@@ -82,6 +82,13 @@
 | 2026-12-07 | 不做：LibCal 集成、找回密码、推送通知、多建筑 seed | 时间不够；数据模型支持以后扩展 |
 
 ## 变更日志
+
+### 2026-12-08（Staff 房间管理、使用统计和历史样例）
+
+- 房间管理支持预览和打印二维码、轮换签到码。学生到房间门口可扫码或手输六位码完成签到。已验证旧码失效、新码可签到、学生无法访问管理接口。
+- Staff 统计支持日期筛选、总览卡片、房间表格和按小时图表。按小时表将预约总数和未到场分列，Room usage 的公式和所选期间累计小时数放在总览下方。
+- 开发库可用 `npm run seed -- --history` 生成最近 30 个完整日的预约样例。样例使用专用账号，重复运行可避免重复插入。
+- 通过构建、隔离 MongoDB 和 Chrome 验证统计口径、无数据、日期筛选、早退时长、权限和重复生成。回归了 QR 签到和演示时钟，并在 375、768、1280 px 检查统计布局。
 
 ### 2026-12-08（T3.3 Demo 时钟）
 - server：`services/demoClock.js`（`timeInfo`、`shiftDemoClock`、`resetDemoClock`，偏移量同时写内存和 `settings`）、`routes/time.js`（`GET /api/time`，公开，挂在 `maybeSweep` 之前）、`routes/staff.js`（`requireAuth + requireRole('staff')`，`POST /staff/demo-clock`；T3.1 的接口也放这里）、`jobs/sweep.js` 新增 `runFreshSweep()`；`DEMO_MODE` 关闭时两个接口都返回 404 `DEMO_MODE_OFF`
