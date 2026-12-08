@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { now } from '../utils/clock.js';
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -41,7 +42,8 @@ const bookingSchema = new mongoose.Schema(
     endedAt: { type: Date, default: null },
     releasedEarly: { type: Boolean, default: false },
   },
-  { timestamps: true },
+  // createdAt follows the demo clock: the sweep compares it with startAt to spot walk-ins.
+  { timestamps: { currentTime: () => now() } },
 );
 
 // Keep `active` in step with `status` on save().

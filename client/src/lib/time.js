@@ -81,3 +81,12 @@ export function dateTimeLabel(iso) {
 }
 
 export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** ISO timestamp → 'just now' / '5 min ago' / '2 h ago' / 'Tue, Dec 8 at 1:55 PM'. */
+export function timeAgo(iso, now = Date.now()) {
+  const min = Math.round((now - new Date(iso).getTime()) / 60_000);
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min} min ago`;
+  if (min < 24 * 60) return `${Math.round(min / 60)} h ago`;
+  return dateTimeLabel(iso);
+}

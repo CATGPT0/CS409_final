@@ -151,6 +151,7 @@ Other indexes: `{ owner: 1, startAt: -1 }`, `{ members: 1, startAt: -1 }`, `{ st
   room: ObjectId,
   date: '2026-12-08',
   hour: 14,
+  startAt: Date, endAt: Date, // the slot's bounds, for sweep queries
   status: 'waiting' | 'offered' | 'claimed' | 'expired' | 'left',
   open: Boolean,             // true iff status ∈ {waiting, offered}
   offeredAt: Date,
@@ -158,7 +159,9 @@ Other indexes: `{ owner: 1, startAt: -1 }`, `{ members: 1, startAt: -1 }`, `{ st
   createdAt                   // queue order (FIFO)
 }
 ```
-Indexes: `{ room: 1, date: 1, hour: 1, status: 1, createdAt: 1 }`, plus a partial unique index on `{ user: 1, room: 1, date: 1, hour: 1 }` where `status ∈ waiting|offered`. That is expressed as a boolean `open: true` field, because `$in` in partial filters needs MongoDB ≥ 6.0 and a boolean is simpler.
+Indexes: `{ room: 1, date: 1, hour: 1, status: 1, createdAt: 1 }`, plus a partial unique index on `{ user: 1, room: 1, date: 1, hour: 1 }` where `status ∈ waiting|offered`. That is expressed as a boolean `open: true` field, because `$in` in partial filters needs MongoDB ≥ 6.0 and a boolean is simpler. A second partial unique index on `{ room: 1, date: 1, hour: 1 }` where `status: 'offered'` guarantees at most one open offer per slot, even when two sweeps run at once.
+
+`createdAt` / `updatedAt` on bookings, waitlist entries and notifications come from `clock.now()`, so they agree with the demo clock.
 
 ### 3.5 `notifications`
 
@@ -215,6 +218,7 @@ On `POST /api/bookings` (and on waitlist claim), the checks run in this order, a
 | 5 | Daily: user's active + completed hours on that `date` (as owner) + new ≤ 2 | `422 RULE_DAILY_LIMIT` |
 | 6 | Weekly: user's non-cancelled bookings (as owner) in that ISO week < 2 | `422 RULE_WEEKLY_LIMIT` |
 | 7 | User (as owner **or member**) doesn't already hold an active booking overlapping the same hour, in any room | `409 RULE_OVERLAP` |
+| 7b | Not a claim: no hour is held by another student's open waitlist offer | `409 SLOT_HELD` |
 | 8 | Insert; duplicate key → slot taken | `409 SLOT_TAKEN` |
 
 No-shows count toward the weekly limit, so skipping a booking costs a reservation. Invited members are not charged against their own limits.
@@ -255,13 +259,14 @@ stateDiagram-v2
   [*] --> waiting: join (slot must currently be booked)
   waiting --> offered: slot released, user is first in FIFO order
   offered --> claimed: claim within 5 min (booking created)
+  offered --> waiting: claim finds the slot taken (keeps its place)
   offered --> expired: 5 min passed → offer next in line
   waiting --> left: user leaves
   offered --> left: user declines → offer next in line
   waiting --> expired: slot hour ended without release
 ```
 
-Only one entry per `(room, date, hour)` can be `offered` at a time. Offers are only made if at least 20 minutes of the hour remain.
+Only one entry per `(room, date, hour)` can be `offered` at a time. Offers are only made if at least 20 minutes of the hour remain. While an offer is open, the slot is **held** for that student: direct bookings by others get `409 SLOT_HELD`, and the room page shows the hour as booked (`held: true`) so others can join the line.
 
 ---
 
@@ -276,7 +281,7 @@ Each step uses `findOneAndUpdate` with the *old* status in the filter, so two ov
 
 | Step | Selects | Action |
 |---|---|---|
-| Reminders | `status: reserved`, `startAt ≤ now + 30 min`, `reminderSentAt: null` | Set `reminderSentAt`; in-app and email to owner and members with **Confirm** / **Release** links |
+| Reminders | `status: reserved`, `startAt ≤ now + 30 min`, `reminderSentAt: null`, created before `startAt` (walk-ins and claims are skipped) | Set `reminderSentAt`; in-app and email to owner and members with **Confirm** / **Release** links |
 | No-show release | `status ∈ reserved/confirmed`, `checkinDeadline < now` | → `no_show`, `active: false`; update owner hold; offer hours to waitlist; notify group |
 | Offer expiry | waitlist `status: offered`, `offerExpiresAt < now` | → `expired`; offer the same slot to the next `waiting` entry |
 | Catch-up offers | slots with `waiting` entries, no `offered` entry, no active booking, ≥ 20 min left | Offer to the first `waiting` entry (covers a crash between release and offer) |
@@ -290,7 +295,7 @@ Each step uses `findOneAndUpdate` with the *old* status in the filter, so two ov
 ## 7. Consistency
 
 * **Double booking:** prevented by the partial unique multikey index (§3.3). This is the only guard we rely on; pre-checks are only there for friendlier error messages.
-* **Waitlist claim:** runs in a transaction (`session.withTransaction`). It checks that the entry is `offered` and unexpired, inserts the booking, then marks the entry `claimed` and `open: false`. If the insert hits `E11000` (someone booked it directly in between), the transaction aborts, the entry is marked `expired`, and the user sees "This slot was just taken".
+* **Waitlist claim:** runs in a transaction (`session.withTransaction`). It marks the entry `claimed` (only if it is still `offered` and unexpired) and inserts the booking; both happen or neither does. If the insert hits `E11000` (someone booked it in between, which the `SLOT_HELD` rule makes rare), the transaction aborts, the entry goes back to `waiting` with its place in line, and the user sees "This slot was just taken".
 * **Release → offer:** the booking update and the first offer are not in one transaction. If the offer step crashes, the next sweep's "catch-up offers" step picks it up. `offerReleasedHours` is idempotent: it only offers when no entry for that slot is already `offered`.
 
 ---
@@ -389,7 +394,7 @@ Status codes: 400 validation, 401 not logged in, 403 forbidden/unverified/hold, 
   }]
 }
 ```
-`released` = available again because the original booking was cancelled, no-show, or ended early; the UI highlights these slots. `past` = the hour has ended, or it is in progress with less than `WALK_IN_MIN_REMAINING_MIN` left. `availableNow` = the hour in progress is `available`/`released`. Implemented as a single aggregation: rooms `$lookup` active bookings for the date.
+`released` = available again because the original booking was cancelled, no-show, or ended early; the UI highlights these slots. A released hour with an open waitlist offer is reported as `booked` with `held: true` (and `offeredToMe` for that student). `past` = the hour has ended, or it is in progress with less than `WALK_IN_MIN_REMAINING_MIN` left. `availableNow` = the hour in progress is `available`/`released`. Implemented as a single aggregation: rooms `$lookup` active bookings for the date.
 
 `GET /rooms/:id?date=…` returns `{ date, now, today, maxDate, room }` for one room.
 
@@ -426,10 +431,12 @@ The server computes the `can*` flags so the UI never duplicates rule logic.
 | Method | Path | Body | Notes |
 |---|---|---|---|
 | POST | `/waitlist` | `{ roomId, date, hour }` | Slot must be `booked` and not the user's own. 409 `ALREADY_WAITLISTED` |
-| GET | `/waitlist/mine` | – | `[{ id, room, date, hour, status, position, offerExpiresAt }]` |
+| GET | `/waitlist/mine` | – | `{ now, entries: [{ id, room, date, hour, startAt, endAt, status, position, offerExpiresAt }], recent: [...] }`. `entries` = open; `recent` = closed in the last 24 h. `now` is the server (demo-clock) time, for countdowns |
 | POST | `/waitlist/:id/claim` | – | 201 `{ booking }`; 410 `OFFER_EXPIRED`; 409 `SLOT_TAKEN`; rule errors |
 | POST | `/waitlist/:id/decline` | – | offered → left, offer next |
-| DELETE | `/waitlist/:id` | – | waiting → left |
+| DELETE | `/waitlist/:id` | – | waiting → left (an open offer is declined) |
+
+Join errors: `409 ALREADY_BOOKED` (your own booking), `409 SLOT_AVAILABLE` (free: book it instead), `422 RULE_WINDOW` (less than 20 min of the hour left).
 
 ### 11.5 Notifications
 

@@ -10,6 +10,14 @@ const STATE_TEXT = {
 
 export const isFree = (slot) => slot.state === 'available' || slot.state === 'released';
 
+/** Text for a booked slot when the waitlist is offered on it. */
+function bookedText(slot) {
+  if (slot.offeredToMe) return 'Held for you · Claim';
+  if (slot.onMyWaitlist) return 'On your waitlist';
+  if (slot.held) return 'Held · Join waitlist';
+  return slot.waitlistCount ? `Booked · ${slot.waitlistCount} waiting` : 'Booked · Join waitlist';
+}
+
 /**
  * Next selection after clicking `hour` (SPEC §12.4 error prevention): at most `max` back-to-back hours.
  * Clicking a selected hour removes it; an adjacent hour extends; anything else starts over.
@@ -26,29 +34,32 @@ export function nextSelection(selected, hour, max = 2) {
 
 /**
  * Hour-by-hour grid for one room and date. Only free hours can be picked.
- * `renderExtra(slot)` can add content under a slot (e.g. a waitlist count).
+ * With `onBookedClick(slot)`, booked hours are buttons too (join the waitlist, or go to it).
+ * `renderExtra(slot)` can add content under a slot.
  */
-export default function SlotGrid({ slots, selected, onToggle, disabled = false, renderExtra }) {
+export default function SlotGrid({ slots, selected, onToggle, onBookedClick, disabled = false, renderExtra }) {
   return (
     <div className="slot-grid" role="group" aria-label="Hours">
       {slots.map((slot) => {
         const free = isFree(slot);
+        const waitable = slot.state === 'booked' && Boolean(onBookedClick);
         const isSelected = selected.includes(slot.hour);
+        const stateText = waitable ? bookedText(slot) : STATE_TEXT[slot.state];
         return (
           <button
             key={slot.hour}
             type="button"
-            className={`slot ${slot.state}${isSelected ? ' selected' : ''}`}
+            className={`slot ${slot.state}${isSelected ? ' selected' : ''}${waitable ? ' waitable' : ''}${slot.offeredToMe ? ' offered' : ''}`}
             aria-pressed={free ? isSelected : undefined}
-            disabled={!free || disabled}
-            onClick={() => onToggle(slot.hour)}
-            aria-label={`${hoursRangeLabel([slot.hour])}, ${isSelected ? 'selected' : STATE_TEXT[slot.state]}`}
+            disabled={!(free || waitable) || disabled}
+            onClick={() => (free ? onToggle(slot.hour) : onBookedClick(slot))}
+            aria-label={`${hoursRangeLabel([slot.hour])}, ${isSelected ? 'selected' : stateText}`}
           >
             <span className="slot-time">
               {hourLabel(slot.hour)}
               <span className="slot-to"> – {hourLabel(slot.hour + 1)}</span>
             </span>
-            <span className="slot-state">{isSelected ? '✓ Selected' : STATE_TEXT[slot.state]}</span>
+            <span className="slot-state">{isSelected ? '✓ Selected' : stateText}</span>
             {renderExtra?.(slot)}
           </button>
         );

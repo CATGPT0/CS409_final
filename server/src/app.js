@@ -9,6 +9,9 @@ import healthRouter from './routes/health.js';
 import authRouter from './routes/auth.js';
 import roomsRouter from './routes/rooms.js';
 import bookingsRouter from './routes/bookings.js';
+import waitlistRouter from './routes/waitlist.js';
+import notificationsRouter from './routes/notifications.js';
+import { maybeSweep } from './middleware/maybeSweep.js';
 import { apiNotFound, errorHandler } from './middleware/errorHandler.js';
 
 export const CLIENT_DIST = path.join(REPO_ROOT, 'client', 'dist');
@@ -36,10 +39,13 @@ export function createApp() {
   // ---- API ----
   const api = express.Router();
   api.use(healthRouter);
+  api.use(maybeSweep); // after /health: Render's health checks shouldn't depend on the sweep
   api.use('/auth', authRouter);
   api.use('/rooms', roomsRouter);
   api.use('/bookings', bookingsRouter);
-  // T2.2 /waitlist · T2.3 /notifications · T3.1 /staff
+  api.use('/waitlist', waitlistRouter);
+  api.use('/notifications', notificationsRouter);
+  // T3.1 /staff
   api.use(apiNotFound);
   app.use('/api', api);
 

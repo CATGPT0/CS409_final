@@ -4,11 +4,9 @@ import { useToast } from '../context/ToastContext.jsx';
 import Header from './Header.jsx';
 import Banner from './Banner.jsx';
 import ResendVerificationButton from './ResendVerificationButton.jsx';
+import NotificationBell from './NotificationBell.jsx';
 
-/**
- * App shell: header, the "verify your email" banner, and the routed page.
- * TODO(T2.6): pass <NotificationBell /> as Header `actions`.
- */
+/** App shell: header (with the notification bell), the "verify your email" banner, and the routed page. */
 export default function Layout() {
   const { user, logout } = useAuth();
   const toast = useToast();
@@ -28,7 +26,8 @@ export default function Layout() {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <Header user={user} onLogout={handleLogout} />
+      {/* key: a different account gets a fresh bell (no toasts for the previous user's items). */}
+      <Header user={user} onLogout={handleLogout} actions={user && <NotificationBell key={user.id} />} />
       <main id="main" className="page" tabIndex={-1}>
         {showVerify && (
           <Banner

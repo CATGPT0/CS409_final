@@ -11,12 +11,18 @@ import { addDays, isValidDateStr, now as clockNow, todayStr } from '../utils/clo
 import { getUsage } from '../services/bookingRules.js';
 import {
   BOOKING_POPULATE,
+  canConfirm,
   canRelease,
   createBooking,
   isOwner,
   isParticipant,
+  notifyBookingCreated,
   toBookingDTO,
 } from '../services/bookingService.js';
+import { closeOwnEntriesFor, offerReleasedHours } from '../services/waitlistService.js';
+import { notifyUsers } from '../services/notify.js';
+import * as templates from '../services/emailTemplates.js';
+import { dateLabel, hoursRangeLabel } from '../utils/format.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -50,6 +56,7 @@ router.post('/', async (req, res) => {
     inviteNetids: body.inviteNetids,
     now,
   });
+  await Promise.all([notifyBookingCreated(booking), closeOwnEntriesFor(booking)]);
   res.status(201).json({ booking: toBookingDTO(booking, req.user._id, now) });
 });
 
@@ -114,6 +121,31 @@ router.get('/:id', async (req, res) => {
   res.json({ booking: toBookingDTO(booking, req.user._id, clockNow()) });
 });
 
+// POST /bookings/:id/confirm → { booking }   ("I'm coming", after the 30-minute reminder)
+router.post('/:id/confirm', async (req, res) => {
+  const booking = await loadBookingFor(req);
+  const now = clockNow();
+  if (!canConfirm(booking, req.user._id, now)) {
+    throw ApiError.conflict(
+      'CANNOT_CONFIRM',
+      booking.status === 'confirmed'
+        ? 'Your group already confirmed this booking.'
+        : booking.active
+          ? 'You can confirm once the reminder arrives, 30 minutes before the start.'
+          : 'This booking has already ended or been released.',
+    );
+  }
+  const updated = await Booking.findOneAndUpdate(
+    { _id: booking._id, status: 'reserved' },
+    { $set: { status: 'confirmed', active: true, confirmedAt: now } },
+    { returnDocument: 'after' },
+  ).populate(BOOKING_POPULATE);
+  if (!updated) {
+    throw ApiError.conflict('CANNOT_CONFIRM', 'This booking just changed. Refresh to see its current status.');
+  }
+  res.json({ booking: toBookingDTO(updated, req.user._id, now) });
+});
+
 // POST /bookings/:id/release → { booking }
 //   reserved/confirmed → cancelled;  checked_in → completed (releasedEarly)
 router.post('/:id/release', async (req, res) => {
@@ -150,7 +182,23 @@ router.post('/:id/release', async (req, res) => {
     throw ApiError.conflict('BOOKING_NOT_ACTIVE', 'This booking just changed. Refresh to see its current status.');
   }
 
-  // T2.2: waitlistService.offerReleasedHours(updated) — offer the freed hours to the first person in line.
+  // Offer the freed hours to the first person in line, then tell the rest of the group.
+  await offerReleasedHours(updated, now);
+  if (!early) {
+    const roomName = updated.room?.name ?? 'The room';
+    const ownerName = updated.owner?.name ?? 'The organizer';
+    await notifyUsers(
+      (updated.members ?? []).map((m) => m._id),
+      (user) => ({
+        type: 'cancelled',
+        title: `${ownerName} released ${roomName}`,
+        body: `${dateLabel(updated.date)}, ${hoursRangeLabel(updated.hours)} is no longer booked for your group.`,
+        link: '/bookings?tab=history',
+        booking: updated._id,
+        email: templates.cancelledByOwner({ name: user.name, booking: updated, roomName, ownerName }),
+      }),
+    );
+  }
   res.json({ booking: toBookingDTO(updated, me, now) });
 });
 

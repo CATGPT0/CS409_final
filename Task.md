@@ -78,14 +78,16 @@
 
 | ID | 任务 | 角色 | 优先级 | 估时 | 依赖 | 状态 |
 |---|---|---|---|---|---|---|
-| T2.1 | `jobs/sweep.js`：提醒、no-show 释放、offer 过期、补发 offer、完成、过期 waitlist（SPEC §6），用 `node-cron` 每分钟执行 + `maybeSweep` 中间件（30s 节流），全部基于 `clock.now()` 且幂等 | A | P1 | 2h | T1.4 | ⬜ |
-| T2.2 | `services/waitlistService.js` + 路由：join / mine（含排队位置）/ leave / decline / **claim（事务 + E11000 处理）** / `offerReleasedHours` | A | P1 | 2h | T2.1 | ⬜ |
-| T2.3 | `services/notify.js`：写 notification 并按需发邮件；模板：预约成功、被邀请、30 分钟提醒、waitlist offer、no-show 释放、hold；`/notifications` 路由 | B | P1 | 1.5h | T1.2 | ⬜ |
-| T2.4 | `POST /bookings/:id/confirm` + 前端 My Bookings 中的「I'm coming」按钮（提醒发出后才显示） | B + D | P1 | 0.5h | T2.1 | ⬜ |
-| T2.5 | **Waitlist 页**：我的排队（位置 #n）、offer 卡片 + 5 分钟倒计时（用 `/api/time` 校准）、Claim / Decline / Leave；Room Detail 中已订时段可点「Join waitlist」 | C | P1 | 2h | T2.2 | ⬜ |
-| T2.6 | NotificationBell：每 30 秒轮询，显示未读数，下拉列表，点击跳转 `link` 并标记已读 | D | P1 | 1h | T2.3 | ⬜ |
+| T2.1 | `jobs/sweep.js`：提醒、no-show 释放、offer 过期、补发 offer、完成、过期 waitlist（SPEC §6），用 `node-cron` 每分钟执行 + `maybeSweep` 中间件（30s 节流），全部基于 `clock.now()` 且幂等 | A | P1 | 2h | T1.4 | ✅ |
+| T2.2 | `services/waitlistService.js` + 路由：join / mine（含排队位置）/ leave / decline / **claim（事务 + E11000 处理）** / `offerReleasedHours` | A | P1 | 2h | T2.1 | ✅ |
+| T2.3 | `services/notify.js`：写 notification 并按需发邮件；模板：预约成功、被邀请、30 分钟提醒、waitlist offer、no-show 释放、hold；`/notifications` 路由 | B | P1 | 1.5h | T1.2 | ✅ |
+| T2.4 | `POST /bookings/:id/confirm` + 前端 My Bookings 中的「I'm coming」按钮（提醒发出后才显示） | B + D | P1 | 0.5h | T2.1 | ✅ |
+| T2.5 | **Waitlist 页**：我的排队（位置 #n）、offer 卡片 + 5 分钟倒计时（用 `/waitlist/mine` 返回的 `now` 校准）、Claim / Decline / Leave；Room Detail 中已订时段可点「Join waitlist」 | C | P1 | 2h | T2.2 | ✅ |
+| T2.6 | NotificationBell：每 30 秒轮询，显示未读数，下拉列表，点击跳转 `link` 并标记已读 | D | P1 | 1h | T2.3 | ✅ |
 
 **M2 验收**：用户 A 预约后不签到 → 10 分钟后（或 demo 时钟 +10 分钟）自动释放 → 排第一的用户 B 收到站内通知和邮件 → B 在 5 分钟内 claim 成功；B 不 claim 则 offer 转给 C。
+
+> ✅ 12/7 本地验证通过（内存 MongoDB 副本集）：API 测试 70 项（上面整条链路，外加 decline、双击 claim 只成功一次、并行 sweep 只发一个 offer、claim 时时段被占回到 waiting、check-in → completed、no-show hold、通知 API）；浏览器流程（offer 卡片倒计时、铃铛、加入 waitlist、claim、I'm coming，1280 / 375 px 无报错、无横向滚动）。**尚未部署**：push 到 `main` 后上线。
 
 ---
 
@@ -96,7 +98,7 @@
 | T3.1 | `GET /staff/stats`（`$facet` 聚合）、`GET /staff/rooms`、`rotate-code`、`GET /staff/rooms/:id/qr`（PNG） | B | P2 | 1.5h | T1.4 | ⬜ |
 | T3.2 | **Staff Dashboard** 页：统计卡片、按房间的表格、按小时的柱状图（纯 CSS 或轻量图表）、每间房的 QR 码（可打印） | C | P2 | 2h | T3.1 | ⬜ |
 | T3.3 | Demo 时钟：`settings.demoClockOffsetMs`、`GET /time`、`POST /staff/demo-clock`（调整后立即执行 sweep）；Dashboard 上的「+10 min / +30 min / Reset」面板；仅在 `DEMO_MODE=true` 时可用 | B | P2 | 1h | T2.1, T3.2 | ⬜ |
-| T3.4 | No-show hold：30 天内 ≥3 次 no-show → 7 天内不能订高峰时段；前端横幅显示解除时间 | A | P2 | 0.5h | T2.1 | ⬜ |
+| T3.4 | No-show hold：30 天内 ≥3 次 no-show → 7 天内不能订高峰时段；前端横幅显示解除时间 | A | P2 | 0.5h | T2.1 | ✅（随 T2.1 完成；横幅 M1 已有） |
 | T3.5 | seed 生成过去 30 天的历史预约（含 no-show 和 cancelled），让 Dashboard 有数据 | B | P2 | 0.5h | T0.5 | ⬜ |
 
 > 如果 T3.3 来不及做：视频里可以临时把 `RULES.CHECKIN_GRACE_MIN` 和 `OFFER_WINDOW_MIN` 改成 1 分钟来演示，并在旁白里说明。

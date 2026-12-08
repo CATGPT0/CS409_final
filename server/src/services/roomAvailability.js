@@ -1,6 +1,7 @@
 // Per-hour slot states for rooms on a date (SPEC §11.2):
 //   past       the hour is over, or too little of it is left to book (RULES.WALK_IN_MIN_REMAINING_MIN)
-//   booked     another group holds an active booking (waitlistCount / onMyWaitlist for the waitlist UI)
+//   booked     another group holds an active booking (waitlistCount / onMyWaitlist for the waitlist UI),
+//              or the hour was released and is held for a waitlist offer (`held: true`, `offeredToMe`)
 //   mine       the viewer is the owner or a member of the active booking
 //   released   free again because a booking for it was cancelled, no-show, or ended early
 //   available  free
@@ -41,6 +42,15 @@ export async function roomsWithSlots(rooms, date, viewerId, now) {
           _id: { room: '$room', hour: '$hour' },
           count: { $sum: 1 },
           mine: { $max: { $eq: ['$user', viewerId] } },
+          // An open (unexpired) offer holds the slot for that student (bookingRules #7b).
+          held: {
+            $max: { $and: [{ $eq: ['$status', 'offered'] }, { $gt: ['$offerExpiresAt', now] }] },
+          },
+          offeredToMe: {
+            $max: {
+              $and: [{ $eq: ['$status', 'offered'] }, { $gt: ['$offerExpiresAt', now] }, { $eq: ['$user', viewerId] }],
+            },
+          },
         },
       },
     ]),
@@ -77,6 +87,7 @@ export async function roomsWithSlots(rooms, date, viewerId, now) {
       const key = `${roomId}:${h}`;
       const [start, end] = boundsOf(h);
       const booking = activeAt.get(key);
+      const wait = waitAt.get(key);
       const slot = { hour: h };
 
       if (end <= nowMs) {
@@ -85,10 +96,15 @@ export async function roomsWithSlots(rooms, date, viewerId, now) {
         const mine = sid(booking.owner) === viewer || booking.members.some((m) => sid(m) === viewer);
         slot.state = mine ? 'mine' : 'booked';
         if (!mine) {
-          const w = waitAt.get(key);
-          slot.waitlistCount = w?.count ?? 0;
-          slot.onMyWaitlist = Boolean(w?.mine);
+          slot.waitlistCount = wait?.count ?? 0;
+          slot.onMyWaitlist = Boolean(wait?.mine);
         }
+      } else if (wait?.held) {
+        slot.state = 'booked';
+        slot.held = true;
+        slot.offeredToMe = Boolean(wait.offeredToMe);
+        slot.waitlistCount = Math.max(0, wait.count - 1); // the offered student isn't "waiting"
+        slot.onMyWaitlist = Boolean(wait.mine);
       } else if (start <= nowMs && end - nowMs <= RULES.WALK_IN_MIN_REMAINING_MIN * MIN) {
         slot.state = 'past';
       } else {

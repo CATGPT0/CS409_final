@@ -14,3 +14,6 @@ export const releaseBooking = (id) => api.post(`/bookings/${encodeURIComponent(i
 
 /** The viewer's remaining quota for `date` and its week (rules panel). */
 export const getQuota = (date, opts) => api.get('/bookings/quota', { ...opts, query: { date } });
+
+/** "I'm coming": after the 30-minute reminder. @returns {Promise<{ booking: object }>} */
+export const confirmBooking = (id) => api.post(`/bookings/${encodeURIComponent(id)}/confirm`);

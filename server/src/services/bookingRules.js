@@ -1,10 +1,11 @@
 // Booking rules (SPEC §4). `checkBookingRules` runs the checks in order and throws the first failure
 // as an ApiError. Check #8 (the insert itself, guarded by the unique index) lives in bookingService.
+// #7b (SLOT_HELD) keeps a released slot for the waitlisted student while their offer is open.
 import { RULES } from '../config/rules.js';
-import { ACTIVE_BOOKING_STATUSES, Booking } from '../models/index.js';
+import { ACTIVE_BOOKING_STATUSES, Booking, WaitlistEntry } from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { addDays, slotEnd, slotStart, todayStr, weekBounds } from '../utils/clock.js';
-import { dateLabel, dateTimeLabel, hourLabel, hoursRangeLabel } from '../utils/format.js';
+import { dateLabel, dateTimeLabel, hourLabel, hoursRangeLabel, timeLabel } from '../utils/format.js';
 
 const MIN = 60 * 1000;
 
@@ -138,5 +139,26 @@ export async function checkBookingRules({ user, room, date, hours, now, isClaim 
       `You already have ${overlap.room?.name ?? 'a room'} booked at ${hourLabel(clash)} on ${dateLabel(date)}.`,
       { bookingId: overlap._id.toString() },
     );
+  }
+
+  // 7b. A released hour with an open waitlist offer is held for that student until the offer ends,
+  //     so "first in line gets 5 minutes" holds even if someone else spots the free slot.
+  if (!isClaim) {
+    const held = await WaitlistEntry.findOne({
+      room: room._id,
+      date,
+      hour: { $in: hours },
+      status: 'offered',
+      offerExpiresAt: { $gt: now },
+      user: { $ne: user._id },
+    }).session(session ?? null);
+    if (held) {
+      throw ApiError.conflict(
+        'SLOT_HELD',
+        `${room.name} at ${hourLabel(held.hour)} was just released and is held for the next student on the waitlist until ` +
+          `${timeLabel(held.offerExpiresAt)}. Join the waitlist, or pick another time.`,
+        { hour: held.hour, heldUntil: held.offerExpiresAt },
+      );
+    }
   }
 }

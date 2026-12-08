@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getRoom } from '../api/rooms.js';
 import { createBooking, getQuota } from '../api/bookings.js';
+import { joinWaitlist } from '../api/waitlist.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-import { Banner, EmptyState, Modal, Skeleton, Spinner } from '../components';
+import { Banner, ConfirmDialog, EmptyState, Modal, Skeleton, Spinner } from '../components';
 import SlotGrid, { nextSelection } from '../components/SlotGrid.jsx';
 import NetidInput from '../components/NetidInput.jsx';
 import {
@@ -31,7 +32,7 @@ function QuotaMeter({ label, used, max }) {
         </strong>
       </div>
       <div
-        className={`meter${left === 0 ? ' empty' : ''}`}
+        className={`meter${left === 0 ? ' is-empty' : ''}`} // not `.empty`: that's the EmptyState style
         role="meter"
         aria-label={label}
         aria-valuemin={0}
@@ -94,6 +95,7 @@ export default function RoomDetail() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState(null);
   const [booked, setBooked] = useState(null);
+  const [waitFor, setWaitFor] = useState(null); // booked slot the user may join the waitlist for
 
   const today = data?.today ?? libraryToday();
   const date = params.get('date') || today;
@@ -167,7 +169,7 @@ export default function RoomDetail() {
       setInvites([]);
       load();
     } catch (err) {
-      if (err.code === 'SLOT_TAKEN') {
+      if (err.code === 'SLOT_TAKEN' || err.code === 'SLOT_HELD') {
         toast.error(err);
         setSelected([]);
         load();
@@ -177,6 +179,32 @@ export default function RoomDetail() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  // Booked hour clicked: join its waitlist, or go to the Waitlist page if already in line.
+  const onBookedClick = (slot) => {
+    if (slot.offeredToMe || slot.onMyWaitlist) {
+      navigate('/waitlist');
+    } else if (user && !user.emailVerified) {
+      toast.error('Verify your email to join a waitlist. Use the link we sent, or resend it from the banner above.');
+    } else {
+      setWaitFor(slot);
+    }
+  };
+
+  const doJoin = async () => {
+    const slot = waitFor;
+    try {
+      const { entry } = await joinWaitlist({ roomId: id, date, hour: slot.hour });
+      setWaitFor(null);
+      toast.success(
+        `You’re #${entry.position} in line for ${room.name}, ${hoursRangeLabel([slot.hour])}. We’ll notify you if it’s released.`,
+      );
+    } catch (err) {
+      setWaitFor(null);
+      toast.error(err);
+    }
+    load();
   };
 
   if (error && !data) {
@@ -253,7 +281,13 @@ export default function RoomDetail() {
           </div>
 
           {room ? (
-            <SlotGrid slots={room.slots} selected={selected} onToggle={toggle} disabled={submitting} />
+            <SlotGrid
+              slots={room.slots}
+              selected={selected}
+              onToggle={toggle}
+              onBookedClick={onBookedClick}
+              disabled={submitting}
+            />
           ) : (
             <div className="slot-grid">
               {Array.from({ length: 12 }, (_, i) => (
@@ -264,13 +298,14 @@ export default function RoomDetail() {
           {room && free === 0 && (
             <p className="note">
               No free hours on this day. Try another day
-              {room.slots.some((s) => s.state === 'booked') ? ', or check back: booked rooms are often released' : ''}.
+              {room.slots.some((s) => s.state === 'booked') ? ', or join the waitlist for a booked hour' : ''}.
             </p>
           )}
           <p className="hint">
             {maxHours === 1 && quota?.hoursLeft === 1
               ? 'You have 1 hour left on this day, so you can pick one hour.'
               : 'Pick one hour, or two back-to-back hours.'}
+            {room?.slots.some((s) => s.state === 'booked') && ' Booked hours: tap one to join its waitlist.'}
           </p>
 
           <div className="divider" />
@@ -327,6 +362,34 @@ export default function RoomDetail() {
           <RulesPanel quota={quota} date={date} />
         </div>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(waitFor)}
+        title="Join the waitlist?"
+        message={
+          waitFor
+            ? `${room?.name ?? 'This room'} is booked on ${longDateLabel(date)}, ${hoursRangeLabel([waitFor.hour])}` +
+              (waitFor.held ? ' (just released and held for the next student in line).' : '.') +
+              ` ${waitFor.waitlistCount ? `${plural(waitFor.waitlistCount, 'student')} ahead of you.` : 'You’d be first in line.'}`
+            : ''
+        }
+        confirmLabel="Join waitlist"
+        cancelLabel="Not now"
+        onConfirm={doJoin}
+        onCancel={() => setWaitFor(null)}
+      >
+        <p className="note" style={{ marginBottom: 0 }}>
+          If it’s released (cancelled or nobody checks in), the first student in line gets an email and{' '}
+          <b>5 minutes</b> to claim it. Claiming counts toward your daily and weekly allowance.
+        </p>
+        {quota && (quota.bookingsLeft === 0 || quota.hoursLeft === 0) && (
+          <p className="field-error" style={{ marginBottom: 0 }}>
+            {quota.bookingsLeft === 0
+              ? 'You have no reservations left this week, so you couldn’t claim it unless you release a booking first.'
+              : `You already have 2 hours on ${dateLabel(date)}, so you couldn’t claim it unless you release one first.`}
+          </p>
+        )}
+      </ConfirmDialog>
 
       <Modal
         open={Boolean(booked)}

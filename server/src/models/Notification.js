@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { now } from '../utils/clock.js';
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -26,7 +27,7 @@ const notificationSchema = new mongoose.Schema(
     read: { type: Boolean, default: false },
     emailed: { type: Boolean, default: false },
   },
-  { timestamps: { createdAt: true, updatedAt: false } },
+  { timestamps: { createdAt: true, updatedAt: false, currentTime: () => now() } },
 );
 
 notificationSchema.index({ user: 1, createdAt: -1 });

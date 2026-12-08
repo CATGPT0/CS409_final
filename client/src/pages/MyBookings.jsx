@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { myBookings, releaseBooking } from '../api/bookings.js';
+import { confirmBooking, myBookings, releaseBooking } from '../api/bookings.js';
 import { useToast } from '../context/ToastContext.jsx';
-import { Banner, ConfirmDialog, EmptyState, Modal, Skeleton, StatusTag } from '../components';
+import { Banner, ConfirmDialog, EmptyState, Modal, Skeleton, Spinner, StatusTag } from '../components';
 import CheckInForm from '../components/CheckInForm.jsx';
 import { hoursRangeLabel, longDateLabel, relativeDateLabel, libraryToday, timeLabel } from '../lib/time.js';
 
@@ -27,7 +27,7 @@ function GroupLine({ b }) {
   );
 }
 
-function BookingRow({ b, today, highlight, onCheckIn, onRelease }) {
+function BookingRow({ b, today, highlight, onCheckIn, onRelease, onConfirm, confirming }) {
   const ref = useRef(null);
   useEffect(() => {
     if (highlight) ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -59,11 +59,23 @@ function BookingRow({ b, today, highlight, onCheckIn, onRelease }) {
             Check-in opens at {timeLabel(b.checkinOpensAt)} and closes at {timeLabel(b.checkinDeadline)}.
           </p>
         )}
+        {b.canConfirm && (
+          <p className="warn">
+            Starts at {timeLabel(b.startAt)}. Still coming? Let your group know, or release it for someone on the waitlist.
+          </p>
+        )}
+        {b.status === 'confirmed' && !b.canCheckIn && <p className="ok">Your group is coming.</p>}
         {b.canCheckIn && (
           <p className="warn">Check in by {timeLabel(b.checkinDeadline)} or the room is released.</p>
         )}
       </div>
       <div className="actions booking-actions">
+        {b.canConfirm && (
+          <button type="button" className="btn small" onClick={() => onConfirm(b)} disabled={confirming} aria-busy={confirming}>
+            {confirming && <Spinner size={14} label="Confirming" />}
+            I’m coming
+          </button>
+        )}
         {b.canCheckIn && (
           <button type="button" className="btn small" onClick={() => onCheckIn(b)}>
             Check in
@@ -106,6 +118,7 @@ export default function MyBookings() {
   const [error, setError] = useState(null);
   const [checkInFor, setCheckInFor] = useState(null);
   const [releaseFor, setReleaseFor] = useState(null);
+  const [confirmingId, setConfirmingId] = useState(null);
 
   const load = useCallback(
     async (scope, signal) => {
@@ -149,6 +162,20 @@ export default function MyBookings() {
 
   const replaceBooking = (b) =>
     setLists((l) => ({ ...l, upcoming: l.upcoming?.map((x) => (x.id === b.id ? b : x)), history: undefined }));
+
+  const doConfirm = async (b) => {
+    setConfirmingId(b.id);
+    try {
+      const { booking } = await confirmBooking(b.id);
+      replaceBooking(booking);
+      toast.success(`Confirmed. See you at ${booking.room.name} by ${timeLabel(booking.checkinDeadline)}!`);
+    } catch (err) {
+      toast.error(err);
+      load('upcoming');
+    } finally {
+      setConfirmingId(null);
+    }
+  };
 
   const doRelease = async () => {
     const b = releaseFor;
@@ -230,6 +257,8 @@ export default function MyBookings() {
                 highlight={b.id === highlight}
                 onCheckIn={setCheckInFor}
                 onRelease={setReleaseFor}
+                onConfirm={doConfirm}
+                confirming={confirmingId === b.id}
               />
             ))}
           </ul>
@@ -241,6 +270,10 @@ export default function MyBookings() {
       </div>
       <div className="panel how-it-works">
         <ol>
+          <li>
+            <b>Confirm when we remind you.</b> 30 minutes before the start you’ll get an email: tap “I’m coming”, or
+            release the room.
+          </li>
           <li>
             <b>Check in at the door.</b> Scan the QR code or type the room code, from 5 minutes before the start until 10
             minutes after.

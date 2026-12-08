@@ -3,8 +3,10 @@ import { RULES } from '../config/rules.js';
 import { Booking, User } from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { now as clockNow, slotEnd, slotStart } from '../utils/clock.js';
-import { dateLabel, hourLabel } from '../utils/format.js';
+import { dateLabel, hourLabel, hoursRangeLabel, timeLabel } from '../utils/format.js';
 import { checkBookingRules } from './bookingRules.js';
+import { notifyUser, notifyUsers } from './notify.js';
+import * as templates from './emailTemplates.js';
 
 const MIN = 60 * 1000;
 export const NETID_RE = /^[a-z][a-z0-9._-]{0,31}$/;
@@ -36,6 +38,16 @@ export function canRelease(booking, userId, now) {
   if (['reserved', 'confirmed'].includes(booking.status)) return now <= booking.checkinDeadline;
   if (booking.status === 'checked_in') return now < booking.endAt;
   return false;
+}
+
+/** "I'm coming": any participant, once the reminder went out, until the check-in deadline. */
+export function canConfirm(booking, userId, now) {
+  return (
+    isParticipant(booking, userId) &&
+    booking.status === 'reserved' &&
+    Boolean(booking.reminderSentAt) &&
+    now <= booking.checkinDeadline
+  );
 }
 
 export function canCheckIn(booking, userId, now) {
@@ -72,7 +84,7 @@ export function toBookingDTO(booking, viewerId, now) {
     checkedInAt: b.checkedInAt,
     releasedEarly: b.releasedEarly,
     isOwner: owner,
-    canConfirm: participant && b.status === 'reserved' && Boolean(b.reminderSentAt) && now <= b.checkinDeadline,
+    canConfirm: canConfirm(b, viewerId, now),
     canCheckIn: canCheckIn(b, viewerId, now),
     canRelease: canRelease(b, viewerId, now),
   };
@@ -148,9 +160,8 @@ export async function createBooking({ user, room, date, hours, inviteNetids = []
     await booking.save({ session });
   } catch (err) {
     if (err?.code === 11000) {
-      const taken = await Booking.findOne({ room: room._id, date, active: true, hours: { $in: sortedHours } }, 'hours')
-        .session(session ?? null)
-        .lean();
+      // Read outside the session: a write error has already aborted the transaction, if there is one.
+      const taken = await Booking.findOne({ room: room._id, date, active: true, hours: { $in: sortedHours } }, 'hours').lean();
       const hour = sortedHours.find((h) => taken?.hours.includes(h)) ?? sortedHours[0];
       throw ApiError.conflict(
         'SLOT_TAKEN',
@@ -161,8 +172,43 @@ export async function createBooking({ user, room, date, hours, inviteNetids = []
     throw err;
   }
 
-  // T2.3: notify owner (booking_created) and members (invited) here.
+  // Notifications are sent by the caller (notifyBookingCreated) once the booking is final:
+  // a waitlist claim can still roll back after this insert.
   return booking.populate(BOOKING_POPULATE);
+}
+
+/**
+ * Tells the owner the booking exists (booking_created) and each registered member they were added (invited).
+ * `booking` must be populated with BOOKING_POPULATE.
+ */
+export async function notifyBookingCreated(booking) {
+  const roomName = booking.room?.name ?? 'Your room';
+  const ownerName = booking.owner?.name ?? 'A classmate';
+  const range = `${dateLabel(booking.date)}, ${hoursRangeLabel(booking.hours)}`;
+  const link = `/bookings?highlight=${booking._id}`;
+  const claimed = booking.source === 'waitlist';
+
+  await Promise.all([
+    notifyUser(booking.owner._id ?? booking.owner, (user) => ({
+      type: 'booking_created',
+      title: `${claimed ? 'Claimed' : 'Booked'} ${roomName}`,
+      body: `${range}. Check in by ${timeLabel(booking.checkinDeadline)}.`,
+      link,
+      booking: booking._id,
+      email: templates.bookingCreated({ name: user.name, booking, roomName }),
+    })),
+    notifyUsers(
+      (booking.members ?? []).map((m) => m._id ?? m),
+      (user) => ({
+        type: 'invited',
+        title: `${ownerName} added you to ${roomName}`,
+        body: `${range}. Anyone in the group can check in.`,
+        link,
+        booking: booking._id,
+        email: templates.invited({ name: user.name, booking, roomName, ownerName }),
+      }),
+    ),
+  ]);
 }
 
 /**

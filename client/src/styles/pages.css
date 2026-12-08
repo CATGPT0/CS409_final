@@ -660,6 +660,61 @@
   color: var(--c-text);
 }
 
+/* ---- Waitlist (T2.5) ---- */
+.slot.booked.waitable {
+  cursor: pointer;
+}
+.slot.booked.waitable:hover:not(:disabled) {
+  border-color: #e2bd6f;
+  background: #ffedc7;
+}
+.slot.booked.offered {
+  background: var(--c-success-bg);
+  border-color: var(--c-success-border);
+  color: var(--c-success);
+}
+.offer-stack {
+  margin-bottom: 8px;
+}
+.offer-card {
+  border-color: var(--c-success-border);
+  box-shadow: inset 4px 0 0 var(--c-success), var(--shadow-panel);
+  animation: slide-up 0.25s ease-out;
+}
+.offer-card h2 {
+  margin: 0;
+  font-size: var(--fs-h2);
+}
+.offer-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.offer-top .meta {
+  margin: 6px 0 0;
+}
+.offer-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: var(--radius-md);
+  background: var(--c-warning-bg);
+}
+.offer-timer .meta {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+}
+.offer-card > p {
+  color: var(--c-muted);
+  margin: 14px 0 16px;
+}
+.offer-card > p b {
+  color: var(--c-text);
+}
+
 /* ---- Check-in ---- */
 .checkin-wrap {
   display: grid;
@@ -732,6 +787,18 @@
   }
   .booking-actions .btn {
     flex: 1;
+  }
+  .offer-top {
+    flex-direction: column;
+  }
+  .offer-timer {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    align-self: stretch;
+  }
+  .offer-card .actions .btn {
+    flex: 1 1 100%;
   }
   .auth-card,
   .checkin-card {

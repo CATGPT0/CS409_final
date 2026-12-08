@@ -12,13 +12,13 @@
 | 规划 | 设计文档、任务拆解、README | ✅ 完成 |
 | M0 | 骨架与部署 | ✅ 已上线 https://openroom-3iq9.onrender.com（只差 T0.1 的 `uiucwp` 权限） |
 | M1 | P0 主流程（认证、找房、预约、签到） | ✅ 已上线（`3105b64`）；只差真实邮件验收（Brevo 配置进行中，见 Q4） |
-| M2 | P1 自动释放 + waitlist + 通知 | ⬜ 未开始 |
-| M3 | P2 Staff dashboard + demo 时钟 | ⬜ 未开始 |
+| M2 | P1 自动释放 + waitlist + 通知 | ✅ 本地完成并测试，**待 push 部署** |
+| M3 | P2 Staff dashboard + demo 时钟 | ⬜ 未开始（T3.4 no-show hold 已随 M2 完成） |
 | M4 | 测试、视频、提交 | ⬜ 未开始 |
 
 **距截止**：2026-12-08 23:59 CT（Final Submission，不能用 late day）。
 
-**代码进度**：M1 已完成：注册 / 登录 / 邮箱验证、找房、房间详情与预约（8 条规则）、My Bookings（释放）、签到（QR 落地页 + 手动输入房间码）。M0 骨架：根脚本、Express server（health、错误处理、生产环境托管 SPA）、6 个 Mongoose model（含全部索引）、seed、React 客户端（路由、API 封装、样式、公共组件）。开发时可在 `/dev/components` 查看全部公共组件，并检查 `/api` 代理是否通。
+**代码进度**：M2 已完成（本地）：sweep 定时任务（提醒、no-show 释放、offer 过期 / 补发、完成、过期 waitlist、no-show hold）、waitlist（加入、排队位置、5 分钟 offer、claim 事务、decline / leave）、站内通知 + 邮件、「I'm coming」、通知铃铛、Waitlist 页、房间页点已订时段加入 waitlist。M1 已完成：注册 / 登录 / 邮箱验证、找房、房间详情与预约（8 条规则）、My Bookings（释放）、签到（QR 落地页 + 手动输入房间码）。M0 骨架：根脚本、Express server（health、错误处理、生产环境托管 SPA）、6 个 Mongoose model（含全部索引）、seed、React 客户端（路由、API 封装、样式、公共组件）。开发时可在 `/dev/components` 查看全部公共组件，并检查 `/api` 代理是否通。
 
 **线上环境**：https://openroom-3iq9.onrender.com（Render 免费实例，由 `render.yaml` Blueprint 创建，push 到 `main` 自动部署）。数据库是 Atlas M0 `cluster0.4nmqbig`：线上用 `openroom` 库，本地开发用 `openroom-dev` 库。完整步骤和排错见 [README → Deployment](README.md#deployment-render--mongodb-atlas)。
 
@@ -27,7 +27,7 @@
 1. 在 [Task.md](Task.md) 的「角色分配」表里填上 A/B/C/D 对应的成员
 2. 仓库 owner：GitHub → Settings → Collaborators 添加 `uiucwp`（T0.1 剩余部分；最晚在 T4.5 前完成，对方接受邀请需要时间）
 3. 把 Atlas 连接串（数据库用户密码）私下发给队友；每人按 [README → Local development](README.md#local-development) 配好 `.env`（库名用 `openroom-dev`）
-4. 开始 M2：A 做 T2.1 sweep + T2.2 waitlist（`bookings.js` 的 release 和 `bookingService.createBooking` 里留了 `T2.2` / `T2.3` 注释，标出要接的地方）；B 做 T2.3 通知；C 做 T2.5；D 做 T2.6
+4. M2 代码已完成：review 后 push 到 `main` 部署，线上用两个账号走一遍「不签到 → 释放 → offer → claim」（没有 demo 时钟时要真等 10 分钟，见 Task.md T3.3 的备用方案）。接下来 M3：T3.3 demo 时钟（视频要用）、T3.1 / T3.2 Staff Dashboard
 5. 邮件（进行中）：Brevo 账号已建，Authorized IPs 拦截已确认关闭。剩下：在 Render 上用 **+ Add variable** 填 `MAIL_FROM`、`BREVO_API_KEY` 并重新部署，然后用自己的 `@illinois.edu` 在线上注册验收（步骤见 [README → Email](README.md#6-email-brevo)）。凭据放团队私密位置，**不要提交到 git**
 6. 全员：找出 11/17 heuristic evaluation 的反馈记录，准备填 DESIGN_SPEC §13
 
@@ -44,6 +44,14 @@
 
 | 日期 | 决策 | 原因 |
 |---|---|---|
+| 2026-12-07 | **offer 有效期间这个时段替排第一的人保留**：别人直接预约返回 `409 SLOT_HELD`（规则 #7b），房间页上显示为已订（`held: true`），可以加入 waitlist。SPEC §4 / §7 / §11.2 已同步 | SPEC 原来允许别人在 5 分钟内直接订走，「排第一的人有 5 分钟」就没有保证了 |
+| 2026-12-07 | claim 时如果时段刚被占（`SLOT_TAKEN`），这条 waitlist 退回 `waiting`，保留原来的位置（SPEC 原为 `expired`） | 不是学生的错，不应该让他失去排队位置 |
+| 2026-12-07 | WaitlistEntry 增加 `startAt` / `endAt`，以及 partial unique 索引 `uniq_offer_per_slot`（`status: 'offered'`） | sweep 可以直接按时间查询；数据库保证同一时段最多一个 offer，两次 sweep 同时运行也不会发两个 |
+| 2026-12-07 | Booking / WaitlistEntry / Notification 的 `createdAt` / `updatedAt` 改用 `clock.now()` | 开 demo 时钟时，「最近 24 小时」和「预约是否在开始之后创建」的判断要和其他时间一致 |
+| 2026-12-07 | 通知先写数据库，邮件在后台发，不等待结果 | Brevo 超时最长 10 秒；sweep 和请求不能被邮件拖慢；站内通知总是有 |
+| 2026-12-07 | 开始之后才建的预约（walk-in、claim）不发 30 分钟提醒 | 这些学生已经在门口了 |
+| 2026-12-07 | `GET /waitlist/mine` 返回 `{ now, entries, recent }`；倒计时用 `now` 校准 | 不依赖 T3.3 的 `/api/time`（只在 `DEMO_MODE` 下才有）；手机时间不准也不影响 |
+| 2026-12-07 | `DELETE /waitlist/:id` 对 offered 的条目等同于 decline（下一位拿到 offer） | 前端不用区分两种状态 |
 | 2026-12-07 | **可以预约正在进行的这一小时**（剩余 ≥ 20 分钟，`RULES.WALK_IN_MIN_REMAINING_MIN`）；这种预约的签到截止 = 预约时间 + 10 分钟（和 waitlist claim 一样）。SPEC §4 #3 已同步 | SPEC §11.2 的示例里当前小时是 `available`，「现在可用」开关也需要能直接订；原来的「首个时段必须在未来」会让「现在可用」的房间点进去却订不了 |
 | 2026-12-07 | 新增 `GET /bookings/quota?date=`；`GET /rooms` 响应增加 `today`、`maxDate`；booking DTO 增加 `checkinOpensAt`、`reminderSentAt`、`checkedInAt`、`releasedEarly`；签到成功时若同组已签到返回 `alreadyCheckedIn: true`。SPEC §11 已同步 | 规则面板要显示剩余额度；前端日期选择要用图书馆时区的「今天」；My Bookings 要显示「几点开放签到」 |
 | 2026-12-07 | 被邀请的 NetID 只有**已验证邮箱**的账号会立即成为 member；未注册或未验证的在验证邮箱时自动加入（`attachPendingInvites`） | 防止有人用别人的 NetID 注册后看到别人的预约；同时不用等对方注册就能邀请 |
@@ -70,6 +78,18 @@
 | 2026-12-07 | 不做：LibCal 集成、找回密码、推送通知、多建筑 seed | 时间不够；数据模型支持以后扩展 |
 
 ## 变更日志
+
+### 2026-12-07（M2）
+- 新依赖（server）：`node-cron`
+- T2.1：`jobs/sweep.js`（`runSweep(now)` 六个步骤，同一进程内同时调用会共用正在进行的那次；`startSweepJob()` 每分钟一次；启动时先跑一次）、`middleware/maybeSweep.js`（API 请求前最多 30 秒一次，挂在 `/health` 之后）
+- T2.2：`services/waitlistService.js`（join、listMine 带排队位置、offerSlot / offerReleasedHours / expireOffer、claimOffer 用 `session.withTransaction`、leaveOrDecline、closeOwnEntriesFor）、`routes/waitlist.js`；release 后立即把空出的时段 offer 出去
+- T2.3：`services/notify.js`（`notifyUsers(ids, build)`）、`emailTemplates.js` 新增 6 个模板（booking created / invited / reminder / offer / released no-show / cancelled by owner / hold）、`routes/notifications.js`；预约成功通知 owner 和成员，owner 释放时通知成员
+- T2.4：`POST /bookings/:id/confirm`、`canConfirm()`；My Bookings 的「I'm coming」按钮
+- T2.5：Waitlist 页（offer 卡片 + `Countdown`、排队列表、Recent、Leave 二次确认、claim 成功弹窗）；`SlotGrid` 的 `onBookedClick`：已订时段可点击加入 waitlist；RoomDetail 的加入确认框（额度用完时提示 claim 不了）
+- T2.6：`NotificationBell`（30 秒轮询 + 窗口获得焦点时刷新，新 offer 弹 toast，Mark all read），挂在 Layout 的 Header `actions`
+- T3.4：no-show hold 在 sweep 的 no-show 步骤里计算（`applyNoShowHold`）
+- 修复（M1 遗留）：RoomDetail 额度条用完时的 class `empty` 和 EmptyState 的 `.empty` 样式冲突，显示成一个灰色虚线框 → 改名 `is-empty`
+- 测试（内存 MongoDB 副本集，未提交到仓库）：API 70 项、Playwright 浏览器流程，见 Task.md M2 验收
 
 ### 2026-12-07（邮件配置）
 - `render.yaml`：`EMAIL_PROVIDER` 改为 `brevo`（`cdbfc63`），以免 Blueprint 同步时被改回 `console`；`MAIL_FROM` / `BREVO_API_KEY` 没填时 mailer 仍会退回 console，并在日志里提示
