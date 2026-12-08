@@ -189,7 +189,7 @@ The whole app is a single Render web service. Express serves `/api/*` and the bu
 | URL | https://openroom-3iq9.onrender.com |
 | Render | Web service `openroom` (Free), created from the Blueprint in [`render.yaml`](render.yaml); auto-deploys on every push to `main` |
 | Database | MongoDB Atlas M0, cluster `cluster0.4nmqbig.mongodb.net`: database `openroom` (production), `openroom-dev` (local development) |
-| Email | `console` for now; switch to Brevo in T1.2 (see [step 6](#6-email-brevo)) |
+| Email | Brevo (`EMAIL_PROVIDER=brevo`; `MAIL_FROM` and `BREVO_API_KEY` are set in Render, see [step 6](#6-email-brevo)) |
 
 Credentials (database password, `JWT_SECRET`, Brevo key) are kept in the team's private notes and in Render's **Environment** page. Never put them in git, in a chat, or in an issue.
 
@@ -238,7 +238,7 @@ Then create the service in one of two ways.
    | `STAFF_EMAILS` | optional: your own `@illinois.edu` addresses, comma-separated |
    | `MAIL_FROM`, `BREVO_API_KEY` | leave empty until email is set up (step 6) |
 
-   Set automatically by the Blueprint: `NODE_ENV=production`, `JWT_SECRET` (generated), `LIBRARY_TZ`, `EMAIL_PROVIDER=console`, `MAIL_FROM_NAME`, `DEMO_MODE=true`.
+   Set automatically by the Blueprint: `NODE_ENV=production`, `JWT_SECRET` (generated), `LIBRARY_TZ`, `EMAIL_PROVIDER=brevo`, `MAIL_FROM_NAME`, `DEMO_MODE=true`. Until `MAIL_FROM` and `BREVO_API_KEY` are filled in, emails are printed to the logs instead (step 6).
 3. **Apply.** Render creates the web service `openroom` and builds it (3–5 minutes the first time).
 
 **Option B: manual web service.** **+ New → Web Service** → the repository, then:
@@ -253,7 +253,7 @@ Then create the service in one of two ways.
 | Instance Type | Free |
 | Health Check Path (Advanced) | `/api/health` |
 
-Add the environment variables yourself: `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET` (generate one as shown under [Local development](#setup)), `APP_URL`, `EMAIL_PROVIDER=console`, `DEMO_MODE=true`.
+Add the environment variables yourself: `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET` (generate one as shown under [Local development](#setup)), `APP_URL`, `EMAIL_PROVIDER=console` (switch to `brevo` in step 6), `DEMO_MODE=true`.
 
 **What the build does:** `npm run build` installs the server's production dependencies, installs the client's dependencies *including* dev dependencies (Vite is one, and Render sets `NODE_ENV=production`), and builds the React app into `client/dist`. `npm start` then runs Express, which serves both `/api` and `client/dist`.
 
@@ -310,7 +310,8 @@ Needed from T1.2 on. Free hosting tiers often block outbound SMTP ports, so prod
 1. Sign up at [brevo.com](https://www.brevo.com) (the free plan allows 300 emails a day).
 2. **Senders, Domains & Dedicated IPs → Senders** → add the address you'll send from and verify it with the code Brevo emails you. This is `MAIL_FROM`.
 3. **SMTP & API → API Keys** → generate a key. This is `BREVO_API_KEY`.
-4. In Render's **Environment** tab set `EMAIL_PROVIDER=brevo`, `MAIL_FROM` and `BREVO_API_KEY`, then save and redeploy.
+4. **Settings → Security → Authorized IPs**: keep blocking **deactivated** for API keys. Render's free tier has no fixed outbound IP, so blocking makes every send fail with `401 … unrecognised IP address`.
+5. In Render's **Environment** tab set `EMAIL_PROVIDER=brevo`, `MAIL_FROM` and `BREVO_API_KEY`, then **Save, rebuild, and deploy**. Missing variables can be added with **+ Add variable**.
 
 Mail sent from a free-mail address without a custom domain may land in junk folders. The verify screen tells users to check junk.
 

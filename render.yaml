@@ -20,7 +20,8 @@ services:
       - key: APP_URL
         sync: false
       - key: EMAIL_PROVIDER
-        value: console
+        # Falls back to console (with a warning in the logs) if MAIL_FROM or BREVO_API_KEY is missing.
+        value: brevo
       - key: MAIL_FROM
         sync: false
       - key: MAIL_FROM_NAME
