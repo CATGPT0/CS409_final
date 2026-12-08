@@ -1,9 +1,11 @@
+import dns from 'node:dns';
 import mongoose from 'mongoose';
 import { env } from './config/env.js';
 
 mongoose.set('strictQuery', true);
 
 export async function connectDB(uri = env.MONGODB_URI) {
+  if (env.DNS_SERVERS.length) dns.setServers(env.DNS_SERVERS);
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10_000 });
   const { host, name } = mongoose.connection;
   console.log(`[db] connected to ${host}/${name}`);

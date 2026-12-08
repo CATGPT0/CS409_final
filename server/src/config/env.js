@@ -29,6 +29,9 @@ export const env = {
   isTest: NODE_ENV === 'test',
   PORT: Number(str('PORT', '4000')),
   MONGODB_URI: str('MONGODB_URI'),
+  // Optional, e.g. '8.8.8.8,1.1.1.1'. For machines whose DNS is 127.0.0.1 (some VPN/proxy apps):
+  // Node then fails the SRV lookup of mongodb+srv:// URIs with "querySrv ECONNREFUSED".
+  DNS_SERVERS: list('DNS_SERVERS'),
   JWT_SECRET: str('JWT_SECRET'),
   APP_URL: str('APP_URL', 'http://localhost:5173').replace(/\/+$/, ''),
   STAFF_EMAILS: list('STAFF_EMAILS'),

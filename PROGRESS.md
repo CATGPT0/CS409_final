@@ -10,7 +10,7 @@
 | Part A | Proposal | ✅ 已提交（10/27） |
 | Part B | Prototype + heuristic evaluation | ✅ 已完成（11/17，`prototype.html`） |
 | 规划 | 设计文档、任务拆解、README | ✅ 完成 |
-| M0 | 骨架与部署 | 🔄 代码完成并本地验证；待线上部署（T0.6）和 `uiucwp` 权限（T0.1） |
+| M0 | 骨架与部署 | ✅ 已上线 https://openroom-3iq9.onrender.com（只差 T0.1 的 `uiucwp` 权限） |
 | M1 | P0 主流程（认证、找房、预约、签到） | ⬜ 未开始 |
 | M2 | P1 自动释放 + waitlist + 通知 | ⬜ 未开始 |
 | M3 | P2 Staff dashboard + demo 时钟 | ⬜ 未开始 |
@@ -20,13 +20,15 @@
 
 **代码进度**：M0 骨架已完成：根脚本、Express server（health、错误处理、生产环境托管 SPA）、6 个 Mongoose model（含全部索引）、seed、React 客户端（路由、API 封装、样式、公共组件）。开发时可在 `/dev/components` 查看全部公共组件，并检查 `/api` 代理是否通。
 
+**线上环境**：https://openroom-3iq9.onrender.com（Render 免费实例，由 `render.yaml` Blueprint 创建，push 到 `main` 自动部署）。数据库是 Atlas M0 `cluster0.4nmqbig`：线上用 `openroom` 库，本地开发用 `openroom-dev` 库。完整步骤和排错见 [README → Deployment](README.md#deployment-render--mongodb-atlas)。
+
 ## 下一步
 
 1. 在 [Task.md](Task.md) 的「角色分配」表里填上 A/B/C/D 对应的成员
-2. 仓库 owner：GitHub → Settings → Collaborators 添加 `uiucwp`（T0.1 剩余部分）
-3. B：T0.6 建 Atlas M0（IP 白名单 `0.0.0.0/0`）→ Render 新建 Web Service（或用仓库里的 `render.yaml` Blueprint）→ 填环境变量 → 本机 `MONGODB_URI="<prod uri>" npm run seed` → 检查线上 `/api/health` 和刷新 `/bookings`
-4. B：申请 Brevo 账号并验证发件邮箱，把凭据放进团队共享的私密位置，**不要提交到 git**
-5. 开始 M1：A 做 T1.3，B 做 T1.1，C / D 按 SPEC §11 的 DTO 先写 mock
+2. 仓库 owner：GitHub → Settings → Collaborators 添加 `uiucwp`（T0.1 剩余部分；最晚在 T4.5 前完成，对方接受邀请需要时间）
+3. 把 Atlas 连接串（数据库用户密码）私下发给队友；每人按 [README → Local development](README.md#local-development) 配好 `.env`（库名用 `openroom-dev`）
+4. 开始 M1：A 做 T1.3，B 做 T1.1，C / D 按 SPEC §11 的 DTO 先写 mock
+5. B：申请 Brevo 账号并验证发件邮箱（T1.2 要用），凭据放进团队共享的私密位置，**不要提交到 git**
 6. 全员：找出 11/17 heuristic evaluation 的反馈记录，准备填 DESIGN_SPEC §13
 
 ## 待确认 / 阻塞
@@ -55,9 +57,19 @@
 | 2026-12-07 | 密码哈希用 `bcryptjs`（纯 JS） | 和 `bcrypt` 兼容，但不需要原生编译，Windows 和 Render 上都不会装失败 |
 | 2026-12-07 | server dev 用 `node --watch`，不装 nodemon | Node 20+ 自带，少一个依赖 |
 | 2026-12-07 | Notification 的 `type` 增加 `hold` | SPEC §9 要求 hold 发通知，但 §3.5 的枚举里没有；已同步改 SPEC |
+| 2026-12-07 | 线上库 `openroom`、本地开发库 `openroom-dev`，放在同一个 Atlas 集群 | 本地可以随意造数据、`--reset`，不会影响线上；M0 免费集群放两个库没问题 |
+| 2026-12-07 | Atlas 给程序单独建一个 readWrite 数据库用户，不用 admin 用户 | 密码会放进 Render 和队友电脑，且 IP 白名单是 `0.0.0.0/0`；泄露时损失只限于数据，换密码也不影响别的用户 |
+| 2026-12-07 | 新增可选环境变量 `DNS_SERVERS` | 电脑 DNS 是 `127.0.0.1`（VPN / 代理软件）时，Node 查不到 `mongodb+srv://` 的 SRV 记录，报 `querySrv ECONNREFUSED`；设置后 server 用指定的 DNS 查询 |
 | 2026-12-07 | 不做：LibCal 集成、找回密码、推送通知、多建筑 seed | 时间不够；数据模型支持以后扩展 |
 
 ## 变更日志
+
+### 2026-12-07（T0.6 部署）
+- 线上地址 https://openroom-3iq9.onrender.com（Render Blueprint，服务名 `openroom`，Free；`openroom.onrender.com` 已被别人占用，所以带后缀）
+- Atlas M0 集群 `cluster0.4nmqbig`：readWrite 数据库用户，IP 白名单 `0.0.0.0/0`；线上库 `openroom` 已 seed（11 间房、4 个 demo 账号），本地开发库 `openroom-dev` 也已 seed
+- 验证通过：`/api/health` 返回 `{"ok":true,"db":"up"}`，首页正常，刷新 `/bookings` 返回 200
+- 修复：本机 DNS 为 `127.0.0.1` 时 seed 报 `querySrv ECONNREFUSED` → 新增 `DNS_SERVERS`（`server/src/db.js`、`config/env.js`、`.env.example`）
+- README 重写「Local development」和「Deployment」：Atlas / Render 的详细步骤（按 Atlas 新版菜单）、GitHub 授权、`APP_URL`、PowerShell 和 Bash 两种 seed 命令、验收表、排错表
 
 ### 2026-12-07（M0）
 - T0.1：根 `package.json`（`install:all / dev / build / start / seed`）、`.env.example`、`render.yaml`

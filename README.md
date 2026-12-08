@@ -6,7 +6,7 @@ CS 409 Final Project · Team **WillSuccess**
 
 | | |
 |---|---|
-| Live app | _TODO: https://openroom.onrender.com_ |
+| Live app | https://openroom-3iq9.onrender.com (free tier: the first visit after ~15 idle minutes takes 30–60 s) |
 | Demo video | _TODO: link_ |
 | Design spec | [DESIGN_SPEC.md](DESIGN_SPEC.md) |
 | Tasks / progress | [Task.md](Task.md) · [PROGRESS.md](PROGRESS.md) |
@@ -65,6 +65,7 @@ openroom/
 │     └─ seed.js
 ├─ DESIGN_SPEC.md  Task.md  PROGRESS.md
 ├─ .env.example
+├─ render.yaml              Render Blueprint (deployment config)
 └─ package.json             root scripts (dev / build / start / seed)
 ```
 
@@ -72,22 +73,62 @@ openroom/
 
 ## Local development
 
+### Quick start (teammates)
+
+1. Ask Yifan for a GitHub collaborator invite and the database connection string (sent privately).
+2. Install Node.js 20.19+, then:
+   ```bash
+   git clone https://github.com/CATGPT0/CS409_final.git
+   cd CS409_final
+   npm run install:all
+   ```
+3. Create `.env` in the repo root:
+   ```ini
+   MONGODB_URI=mongodb+srv://openroom:<password>@cluster0.4nmqbig.mongodb.net/openroom-dev
+   JWT_SECRET=any-long-random-string
+   APP_URL=http://localhost:5173
+   ```
+   Getting `querySrv ECONNREFUSED`? Add `DNS_SERVERS=8.8.8.8,1.1.1.1`.
+4. Run `npm run dev` and open http://localhost:5173.
+5. Before merging into `main`, make sure `npm run build` passes: every push to `main` deploys to the live site.
+
+**Don't** use the `/openroom` database locally (it's production), commit `.env`, or run `seed` against production. For Render settings or production data, ask Yifan.
+
+The sections below explain each step in more detail.
+
 ### Prerequisites
 
-- Node.js **20+** and npm
-- A MongoDB database: either a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster (recommended, because waitlist claims use transactions, which need a replica set) or a local `mongod` started as a single-node replica set
+- Node.js **20.19+** (22 LTS recommended) and npm. Check with `node -v`.
+- Access to the team's MongoDB Atlas cluster (ask a teammate for the connection string), or your own free [Atlas](https://www.mongodb.com/atlas) M0 cluster. Atlas is recommended over a local `mongod`, because waitlist claims use transactions, which need a replica set.
 
 ### Setup
 
 ```bash
-git clone <repo-url> openroom && cd openroom
+git clone https://github.com/CATGPT0/CS409_final.git
+cd CS409_final
 npm run install:all          # installs root, server and client dependencies
-cp .env.example .env         # then fill in MONGODB_URI and JWT_SECRET
+cp .env.example .env         # then fill in MONGODB_URI, JWT_SECRET, APP_URL (see below)
 npm run seed                 # 11 Grainger rooms + demo accounts
 npm run dev                  # API on :4000, React on :5173 (proxies /api)
 ```
 
-Open http://localhost:5173. In development, http://localhost:5173/dev/components shows every shared UI component and checks that the API proxy works.
+Minimal `.env` for local development:
+
+```ini
+MONGODB_URI=mongodb+srv://<user>:<password>@cluster0.4nmqbig.mongodb.net/openroom-dev
+JWT_SECRET=<output of: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))">
+APP_URL=http://localhost:5173
+```
+
+**Use the `openroom-dev` database locally, not `openroom`.** Both live on the same Atlas cluster, but `openroom` is the production database behind the live site. With `openroom-dev` you can create test data or run `npm run seed -- --reset` without touching production.
+
+If `npm run seed` or `npm run dev` fails with `querySrv ECONNREFUSED`, your computer's DNS server is `127.0.0.1` (common with VPN or proxy apps such as Clash in TUN mode). Node then cannot look up the `mongodb+srv://` address. Add this line to `.env`:
+
+```ini
+DNS_SERVERS=8.8.8.8,1.1.1.1
+```
+
+Open http://localhost:5173. In development, http://localhost:5173/dev/components shows every shared UI component and checks that the API proxy works: the top of the page should show `{"ok":true,"db":"up"}`.
 
 With `EMAIL_PROVIDER=console` (the default), no email is sent. Verification links and notifications are printed in the server terminal, so you can click them from there.
 
@@ -123,6 +164,7 @@ These accounts are pre-verified and marked `isDemo`, so OpenRoom never sends rea
 | `APP_URL` | ✅ | `http://localhost:5173` | Public URL used in email links and QR codes |
 | `STAFF_EMAILS` | | `a@illinois.edu,b@illinois.edu` | These accounts get the staff role |
 | `LIBRARY_TZ` | | `America/Chicago` | All booking rules use this zone |
+| `DNS_SERVERS` | | `8.8.8.8,1.1.1.1` | Only if connecting fails with `querySrv ECONNREFUSED` (your DNS is `127.0.0.1`, e.g. a VPN/proxy app) |
 | `EMAIL_PROVIDER` | | `console` | `console` \| `smtp` \| `brevo` |
 | `MAIL_FROM` | for smtp/brevo | `openroom.team@gmail.com` | Must be a verified sender |
 | `MAIL_FROM_NAME` | | `OpenRoom` | |
@@ -136,47 +178,161 @@ Never commit `.env`. `.env.example` lists the names without values.
 
 ---
 
-## Deployment (Render + MongoDB Atlas + Brevo)
+## Deployment (Render + MongoDB Atlas)
 
 The whole app is a single Render web service. Express serves `/api/*` and the built React app from the same origin, so no CORS setup is needed and the auth cookie stays first-party.
 
+### Current deployment
+
+| | |
+|---|---|
+| URL | https://openroom-3iq9.onrender.com |
+| Render | Web service `openroom` (Free), created from the Blueprint in [`render.yaml`](render.yaml); auto-deploys on every push to `main` |
+| Database | MongoDB Atlas M0, cluster `cluster0.4nmqbig.mongodb.net`: database `openroom` (production), `openroom-dev` (local development) |
+| Email | `console` for now; switch to Brevo in T1.2 (see [step 6](#6-email-brevo)) |
+
+Credentials (database password, `JWT_SECRET`, Brevo key) are kept in the team's private notes and in Render's **Environment** page. Never put them in git, in a chat, or in an issue.
+
+The steps below rebuild this setup from scratch: for a new environment, or if something has to be recreated.
+
+### 0. Before you start
+
+- [ ] The code you want to deploy is pushed to `main`. Render builds from GitHub, and the Blueprint is read from `render.yaml` in the repo.
+- [ ] `npm run build` succeeds locally. Every push to `main` triggers a deploy, so a broken build breaks the live site.
+- [ ] Accounts: [MongoDB Atlas](https://www.mongodb.com/atlas), and [Render](https://render.com) signed in with the GitHub account that owns the repository (`CATGPT0`).
+- [ ] Locally: `npm run install:all` has been run (needed for seeding in step 4).
+
 ### 1. MongoDB Atlas
 
-1. Create a free **M0** cluster.
-2. **Database Access** → add a database user with a password.
-3. **Network Access** → add `0.0.0.0/0`. Render's free tier has no static outbound IP, so Atlas has to accept connections from any address; the database user's password is what protects the data.
-4. **Connect → Drivers** → copy the connection string, insert the password, and add the database name `/openroom` before the `?`. This is your `MONGODB_URI`.
+1. **Create the cluster:** **DATABASE → Clusters → Create**, choose **M0 (Free)**, provider **AWS**, region **N. Virginia (us-east-1)**. Choose a region close to the Render region you pick in step 2.
+2. **Create a database user:** **SECURITY → Database & Network Access → Database Users → Add New Database User**.
+   - Authentication: password. Use **letters and digits only**: characters such as `@ : / ? #` must be URL-encoded inside a connection string and are an easy source of errors.
+   - Privileges: **Read and write to any database**.
+   - Don't use your Atlas login for this, and don't use an `atlasAdmin` user. The Atlas login is for the web console and cannot appear in a connection string. An admin user works, but its password ends up in Render and on teammates' machines, and the IP list below is open to everyone, so a leaked admin password could delete or reconfigure everything. A dedicated read/write user limits the damage and can be replaced on its own.
+3. **Open the IP access list:** **SECURITY → Database & Network Access → IP Access List → Add IP Address → Allow Access from Anywhere** (`0.0.0.0/0`). Render's free tier has no static outbound IP, so Atlas has to accept any address; the database user's password protects the data. This also lets teammates connect from their own machines.
+4. **Copy the connection string:** **DATABASE → Clusters →** your cluster's **Connect** button **→ Drivers → Node.js**. (Don't use the "Private Endpoint" page: private endpoints are for paid dedicated clusters only.) Atlas shows:
+   ```
+   mongodb+srv://<db_username>:<db_password>@cluster0.4nmqbig.mongodb.net/
+   ```
+   Replace `<db_username>` and `<db_password>` (remove the angle brackets) and add the database name after the last `/`:
+   ```
+   mongodb+srv://openroom:PASSWORD@cluster0.4nmqbig.mongodb.net/openroom
+   ```
+   This is the production `MONGODB_URI`. The same string ending in `/openroom-dev` is the one for local development. Without a database name, data goes into a database called `test`.
 
-### 2. Email (Brevo)
+### 2. Render web service
 
-Free hosting tiers often block outbound SMTP ports, so production sends email through Brevo's HTTPS API.
+**Give Render access to the repository (first time only).** In Render, choose **+ New → Blueprint**. If `CATGPT0/CS409_final` isn't listed, click **Connect GitHub** (or **Configure account**). GitHub opens **Install Render**: choose the `CATGPT0` account, **Only select repositories → CS409_final**, then **Install**. If Render was installed before without this repository, add it at GitHub **Settings → Applications → Installed GitHub Apps → Render → Configure → Repository access**. A teammate whose GitHub account can't see the repository can't connect it; either add them as a collaborator first, or let the repository owner create the service.
+
+Then create the service in one of two ways.
+
+**Option A: Blueprint (recommended).** `render.yaml` already holds the build/start commands, health check and most variables.
+
+1. **+ New → Blueprint** → `CATGPT0/CS409_final`, branch `main`.
+2. Render asks for the variables marked `sync: false`:
+
+   | Variable | Value |
+   |---|---|
+   | `MONGODB_URI` | the production string from step 1 (ends in `/openroom`) |
+   | `APP_URL` | temporary value such as `https://openroom.onrender.com`; fixed in step 3 |
+   | `STAFF_EMAILS` | optional: your own `@illinois.edu` addresses, comma-separated |
+   | `MAIL_FROM`, `BREVO_API_KEY` | leave empty until email is set up (step 6) |
+
+   Set automatically by the Blueprint: `NODE_ENV=production`, `JWT_SECRET` (generated), `LIBRARY_TZ`, `EMAIL_PROVIDER=console`, `MAIL_FROM_NAME`, `DEMO_MODE=true`.
+3. **Apply.** Render creates the web service `openroom` and builds it (3–5 minutes the first time).
+
+**Option B: manual web service.** **+ New → Web Service** → the repository, then:
+
+| Setting | Value |
+|---|---|
+| Branch | `main` |
+| Root Directory | *(empty)* |
+| Language | Node |
+| Build Command | `npm run build` |
+| Start Command | `npm start` |
+| Instance Type | Free |
+| Health Check Path (Advanced) | `/api/health` |
+
+Add the environment variables yourself: `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET` (generate one as shown under [Local development](#setup)), `APP_URL`, `EMAIL_PROVIDER=console`, `DEMO_MODE=true`.
+
+**What the build does:** `npm run build` installs the server's production dependencies, installs the client's dependencies *including* dev dependencies (Vite is one, and Render sets `NODE_ENV=production`), and builds the React app into `client/dist`. `npm start` then runs Express, which serves both `/api` and `client/dist`.
+
+### 3. Set the real `APP_URL`
+
+The Blueprint page only shows sync history. Open the **web service** (on the Blueprint page, click the `openroom` link under "Create web service", or go to **Resources → openroom**). The public URL is shown under the service name, e.g. `https://openroom-3iq9.onrender.com`. If `openroom` is already taken on Render, the URL gets a suffix like this one.
+
+In the service's **Environment** tab, set `APP_URL` to that URL **without a trailing slash**, then **Save, rebuild, and deploy**. `APP_URL` is `sync: false` in `render.yaml`, so later Blueprint syncs won't overwrite it. Verification emails and room QR codes are built from `APP_URL`, so a wrong value means broken links.
+
+### 4. Seed the production database (from your machine)
+
+Run this once after the first deploy, from the repository root. Put the production connection string directly in the command: a variable set on the command line wins over `.env` (which points to `openroom-dev`).
+
+PowerShell:
+
+```powershell
+$env:MONGODB_URI="mongodb+srv://openroom:PASSWORD@cluster0.4nmqbig.mongodb.net/openroom"; npm run seed; Remove-Item Env:MONGODB_URI
+```
+
+Git Bash / macOS / Linux:
+
+```bash
+MONGODB_URI="mongodb+srv://openroom:PASSWORD@cluster0.4nmqbig.mongodb.net/openroom" npm run seed
+```
+
+Expected output:
+
+```
+[db] connected to ac-…-shard-00-01.4nmqbig.mongodb.net/openroom
+[seed] rooms: 11 total (11 new) · demo users: 4 total (4 new)
+```
+
+Check that the `connected to` line ends in **`/openroom`**, not `/openroom-dev` or `localhost`. In PowerShell, `$env:MONGODB_URI=…` stays set for the rest of that terminal session, which is why the command above removes it afterwards (`echo $env:MONGODB_URI` shows whether one is left over).
+
+Seeding is safe to repeat: it only adds missing rooms and demo users. **Don't run `npm run seed -- --reset` against production** unless you mean to delete every booking and user.
+
+### 5. Verify
+
+Replace `<url>` with the service URL:
+
+| Check | Expected |
+|---|---|
+| `<url>/api/health` | `{"ok":true,"db":"up"}` |
+| `<url>/` | Page with the OpenRoom header |
+| Open `<url>/bookings`, then refresh (F5) | Still the My bookings page, not a 404 |
+| `<url>/api/xyz` | JSON error with code `NOT_FOUND` |
+| Atlas → **Data Explorer** (or Browse Collections) → `openroom.rooms` | 11 documents |
+| Render dashboard | Service status **Live** |
+
+### 6. Email (Brevo)
+
+Needed from T1.2 on. Free hosting tiers often block outbound SMTP ports, so production sends email through Brevo's HTTPS API.
 
 1. Sign up at [brevo.com](https://www.brevo.com) (the free plan allows 300 emails a day).
 2. **Senders, Domains & Dedicated IPs → Senders** → add the address you'll send from and verify it with the code Brevo emails you. This is `MAIL_FROM`.
 3. **SMTP & API → API Keys** → generate a key. This is `BREVO_API_KEY`.
+4. In Render's **Environment** tab set `EMAIL_PROVIDER=brevo`, `MAIL_FROM` and `BREVO_API_KEY`, then save and redeploy.
 
 Mail sent from a free-mail address without a custom domain may land in junk folders. The verify screen tells users to check junk.
 
-### 3. Render
+### Troubleshooting
 
-1. Push the repository to GitHub.
-2. In Render, choose **New → Web Service** → connect the repository.
-3. Settings:
-   - **Runtime:** Node
-   - **Build Command:** `npm run build`
-   - **Start Command:** `npm start`
-   - **Health Check Path:** `/api/health`
-   - **Instance type:** Free
-4. **Environment:** add `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `APP_URL=https://<your-service>.onrender.com`, `EMAIL_PROVIDER=brevo`, `MAIL_FROM`, `MAIL_FROM_NAME`, `BREVO_API_KEY`, `STAFF_EMAILS`, and `DEMO_MODE=true` if you want the demo clock.
-5. Deploy. When it is live, seed the production database once from your machine:
-   ```bash
-   MONGODB_URI="<production uri>" npm run seed
-   ```
-6. Check that `https://<your-service>.onrender.com/api/health` returns `{"ok":true,"db":"up"}`, that refreshing on `/bookings` doesn't 404, and that registering sends a real email.
+Check the service's **Logs** in Render first.
 
-**Cold starts:** free Render instances sleep after about 15 minutes of inactivity, and the first request takes 30–60 seconds. Open the site a minute before demoing or grading. Background jobs (reminders, no-show release, offer expiry) also run on the first request after waking, so nothing is lost while the instance sleeps.
+| Symptom / log line | Cause | Fix |
+|---|---|---|
+| `querySrv ECONNREFUSED` (on your machine) | Your DNS server is `127.0.0.1` (VPN/proxy app), and Node can't look up `mongodb+srv://` addresses | Add `DNS_SERVERS=8.8.8.8,1.1.1.1` to `.env`, or turn off the VPN's TUN/DNS mode |
+| `querySrv ENOTFOUND` / `ECONNREFUSED` with a host you don't recognise | Wrong host in the connection string, or an old `MONGODB_URI` left in the terminal | Copy the string again from Atlas; check `echo $env:MONGODB_URI` |
+| `MongoServerSelectionError` / `timed out` | Atlas IP access list doesn't include `0.0.0.0/0` (or it isn't Active yet) | Step 1.3 |
+| `bad auth : authentication failed` | Wrong user or password, or unencoded special characters in the password | Reset the password in Atlas to letters and digits |
+| `Missing environment variable(s): MONGODB_URI` | Variable missing or misspelled on Render | Service → Environment |
+| `No open ports detected` / deploy times out | The server crashed while starting, usually for one of the reasons above | Scroll up in the logs to `[server] failed to start:` |
+| `vite: not found` during build | Build command changed, so client dev dependencies weren't installed | Build command must be `npm run build` |
+| `/` works but refreshing `/bookings` gives 404 | The client wasn't built | Look for `✓ built in` in the build log |
+| First request takes 30–60 s | Free instance was asleep | Expected; see below |
 
-### 4. Room QR codes
+**Cold starts:** free Render instances sleep after about 15 minutes of inactivity, and the first request takes 30–60 seconds. Open the site a minute before demoing, recording or grading. Background jobs (reminders, no-show release, offer expiry) also run on the first request after waking, so nothing is lost while the instance sleeps.
+
+### Room QR codes
 
 Log in as staff → **Staff Dashboard → Rooms** → print each room's QR code. The QR opens `APP_URL/checkin/<roomId>?code=<roomCode>`. **Rotate code** invalidates old printouts.
 
@@ -185,7 +341,7 @@ Log in as staff → **Staff Dashboard → Rooms** → print each room's QR code.
 ## Course deliverables checklist
 
 - [ ] GitHub repo with `uiucwp` added (read/reporter access)
-- [ ] Hosted link in the table at the top of this file
+- [x] Hosted link in the table at the top of this file
 - [ ] Video (≤ 3 min) link in the table at the top of this file
 - [ ] Design decisions and heuristic evaluation: [DESIGN_SPEC.md §12–13](DESIGN_SPEC.md#12-frontend)
 - [ ] Google Form submitted before 2026-12-08 23:59 CT

@@ -34,7 +34,7 @@ Since we cannot integrate with LibCal, OpenRoom manages its own room inventory, 
 
 ```
  Browser (React SPA)
-   │  same origin: https://openroom.onrender.com
+   │  same origin: https://openroom-3iq9.onrender.com
    ▼
  Express server (Node 20)
    ├─ /api/*            REST API (JSON)
