@@ -11,7 +11,7 @@
 | Part B | Prototype + heuristic evaluation | ✅ 已完成（11/17，`prototype.html`） |
 | 规划 | 设计文档、任务拆解、README | ✅ 完成 |
 | M0 | 骨架与部署 | ✅ 已上线 https://openroom-3iq9.onrender.com（只差 T0.1 的 `uiucwp` 权限） |
-| M1 | P0 主流程（认证、找房、预约、签到） | ✅ 代码完成，本地测试通过（真实邮件待配置 Brevo，见 Q4） |
+| M1 | P0 主流程（认证、找房、预约、签到） | ✅ 已上线（`3105b64`）；只差真实邮件验收（Brevo 配置进行中，见 Q4） |
 | M2 | P1 自动释放 + waitlist + 通知 | ⬜ 未开始 |
 | M3 | P2 Staff dashboard + demo 时钟 | ⬜ 未开始 |
 | M4 | 测试、视频、提交 | ⬜ 未开始 |
@@ -28,7 +28,7 @@
 2. 仓库 owner：GitHub → Settings → Collaborators 添加 `uiucwp`（T0.1 剩余部分；最晚在 T4.5 前完成，对方接受邀请需要时间）
 3. 把 Atlas 连接串（数据库用户密码）私下发给队友；每人按 [README → Local development](README.md#local-development) 配好 `.env`（库名用 `openroom-dev`）
 4. 开始 M2：A 做 T2.1 sweep + T2.2 waitlist（`bookings.js` 的 release 和 `bookingService.createBooking` 里留了 `T2.2` / `T2.3` 注释，标出要接的地方）；B 做 T2.3 通知；C 做 T2.5；D 做 T2.6
-5. B：申请 Brevo 账号并验证发件邮箱（T1.2 要用），凭据放进团队共享的私密位置，**不要提交到 git**
+5. 邮件（进行中）：Brevo 账号已建，Authorized IPs 拦截已确认关闭。剩下：在 Render 上用 **+ Add variable** 填 `MAIL_FROM`、`BREVO_API_KEY` 并重新部署，然后用自己的 `@illinois.edu` 在线上注册验收（步骤见 [README → Email](README.md#6-email-brevo)）。凭据放团队私密位置，**不要提交到 git**
 6. 全员：找出 11/17 heuristic evaluation 的反馈记录，准备填 DESIGN_SPEC §13
 
 ## 待确认 / 阻塞
@@ -38,7 +38,7 @@
 | Q1 | A/B/C/D 角色对应哪位成员 | 全员 | 待定 |
 | Q2 | 11/17 heuristic evaluation 的具体反馈（需要写进最终提交和视频） | 全员 | 待收集 |
 | Q3 | Grainger 11 间房的真实房间号、楼层和设备（seed 里目前是占位值），可以从 LibCal 查 | 待定 | 待查 |
-| Q4 | 发件邮箱用谁的（Brevo 需要验证发件地址） | B | 待定 |
+| Q4 | 发件邮箱用谁的（Brevo 需要验证发件地址；不要用 `@illinois.edu`，DMARC 会导致拒收） | B | 进行中：Brevo 账号已建，发件人验证和 Render 变量待确认 |
 
 ## 设计决策记录
 
@@ -70,6 +70,11 @@
 | 2026-12-07 | 不做：LibCal 集成、找回密码、推送通知、多建筑 seed | 时间不够；数据模型支持以后扩展 |
 
 ## 变更日志
+
+### 2026-12-07（邮件配置）
+- `render.yaml`：`EMAIL_PROVIDER` 改为 `brevo`（`cdbfc63`），以免 Blueprint 同步时被改回 `console`；`MAIL_FROM` / `BREVO_API_KEY` 没填时 mailer 仍会退回 console，并在日志里提示
+- README → Email：补充 Brevo 的 Authorized IPs 必须对 API keys 保持关闭（Render 免费实例出口 IP 不固定，否则报 `401 … unrecognised IP address`），以及 Render 上缺少的变量用 **+ Add variable** 添加
+- M1 已部署（`3105b64`）：线上 `/api/health` 正常，demo 账号能通过 API 登录，`/api/rooms` 返回新格式，`/login`、`/rooms/…`、`/checkin/…`、`/bookings` 刷新不 404
 
 ### 2026-12-07（M1）
 - 新依赖（server）：`jsonwebtoken`、`express-rate-limit`、`zod`、`nodemailer`
