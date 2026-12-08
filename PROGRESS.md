@@ -11,14 +11,14 @@
 | Part B | Prototype + heuristic evaluation | ✅ 已完成（11/17，`prototype.html`） |
 | 规划 | 设计文档、任务拆解、README | ✅ 完成 |
 | M0 | 骨架与部署 | ✅ 已上线 https://openroom-3iq9.onrender.com（只差 T0.1 的 `uiucwp` 权限） |
-| M1 | P0 主流程（认证、找房、预约、签到） | ⬜ 未开始 |
+| M1 | P0 主流程（认证、找房、预约、签到） | ✅ 代码完成，本地测试通过（真实邮件待配置 Brevo，见 Q4） |
 | M2 | P1 自动释放 + waitlist + 通知 | ⬜ 未开始 |
 | M3 | P2 Staff dashboard + demo 时钟 | ⬜ 未开始 |
 | M4 | 测试、视频、提交 | ⬜ 未开始 |
 
 **距截止**：2026-12-08 23:59 CT（Final Submission，不能用 late day）。
 
-**代码进度**：M0 骨架已完成：根脚本、Express server（health、错误处理、生产环境托管 SPA）、6 个 Mongoose model（含全部索引）、seed、React 客户端（路由、API 封装、样式、公共组件）。开发时可在 `/dev/components` 查看全部公共组件，并检查 `/api` 代理是否通。
+**代码进度**：M1 已完成：注册 / 登录 / 邮箱验证、找房、房间详情与预约（8 条规则）、My Bookings（释放）、签到（QR 落地页 + 手动输入房间码）。M0 骨架：根脚本、Express server（health、错误处理、生产环境托管 SPA）、6 个 Mongoose model（含全部索引）、seed、React 客户端（路由、API 封装、样式、公共组件）。开发时可在 `/dev/components` 查看全部公共组件，并检查 `/api` 代理是否通。
 
 **线上环境**：https://openroom-3iq9.onrender.com（Render 免费实例，由 `render.yaml` Blueprint 创建，push 到 `main` 自动部署）。数据库是 Atlas M0 `cluster0.4nmqbig`：线上用 `openroom` 库，本地开发用 `openroom-dev` 库。完整步骤和排错见 [README → Deployment](README.md#deployment-render--mongodb-atlas)。
 
@@ -27,7 +27,7 @@
 1. 在 [Task.md](Task.md) 的「角色分配」表里填上 A/B/C/D 对应的成员
 2. 仓库 owner：GitHub → Settings → Collaborators 添加 `uiucwp`（T0.1 剩余部分；最晚在 T4.5 前完成，对方接受邀请需要时间）
 3. 把 Atlas 连接串（数据库用户密码）私下发给队友；每人按 [README → Local development](README.md#local-development) 配好 `.env`（库名用 `openroom-dev`）
-4. 开始 M1：A 做 T1.3，B 做 T1.1，C / D 按 SPEC §11 的 DTO 先写 mock
+4. 开始 M2：A 做 T2.1 sweep + T2.2 waitlist（`bookings.js` 的 release 和 `bookingService.createBooking` 里留了 `T2.2` / `T2.3` 注释，标出要接的地方）；B 做 T2.3 通知；C 做 T2.5；D 做 T2.6
 5. B：申请 Brevo 账号并验证发件邮箱（T1.2 要用），凭据放进团队共享的私密位置，**不要提交到 git**
 6. 全员：找出 11/17 heuristic evaluation 的反馈记录，准备填 DESIGN_SPEC §13
 
@@ -44,6 +44,13 @@
 
 | 日期 | 决策 | 原因 |
 |---|---|---|
+| 2026-12-07 | **可以预约正在进行的这一小时**（剩余 ≥ 20 分钟，`RULES.WALK_IN_MIN_REMAINING_MIN`）；这种预约的签到截止 = 预约时间 + 10 分钟（和 waitlist claim 一样）。SPEC §4 #3 已同步 | SPEC §11.2 的示例里当前小时是 `available`，「现在可用」开关也需要能直接订；原来的「首个时段必须在未来」会让「现在可用」的房间点进去却订不了 |
+| 2026-12-07 | 新增 `GET /bookings/quota?date=`；`GET /rooms` 响应增加 `today`、`maxDate`；booking DTO 增加 `checkinOpensAt`、`reminderSentAt`、`checkedInAt`、`releasedEarly`；签到成功时若同组已签到返回 `alreadyCheckedIn: true`。SPEC §11 已同步 | 规则面板要显示剩余额度；前端日期选择要用图书馆时区的「今天」；My Bookings 要显示「几点开放签到」 |
+| 2026-12-07 | 被邀请的 NetID 只有**已验证邮箱**的账号会立即成为 member；未注册或未验证的在验证邮箱时自动加入（`attachPendingInvites`） | 防止有人用别人的 NetID 注册后看到别人的预约；同时不用等对方注册就能邀请 |
+| 2026-12-07 | `verify-email` 成功后直接设置登录 cookie | 学生常在手机上点邮件里的链接，不用再登录一次；token 是一次性的 |
+| 2026-12-07 | 注册后重新发送验证邮件的 1 分钟限制用 `verifyTokenExpires − 24h` 推算上次发送时间 | 不用给 User 加字段 |
+| 2026-12-07 | `authRateLimit`（20 次 / 15 分钟 / IP）只加在 register / login / verify-email 上，不加在 `/auth/me` | 每次打开页面都会调 `/auth/me`，限流会把正常用户锁住 |
+| 2026-12-07 | 预约规则 #7（时间重叠）同时检查「作为 member」的预约，也检查同一个房间 | 一个人不能同时在两个房间；同房间重叠时提示「你已经订了」比 `SLOT_TAKEN` 更准确 |
 | 2026-12-07 | 数据库使用 **MongoDB Atlas + Mongoose** | 团队选择；文档模型适合预约和成员列表；partial unique 索引可以在数据库层防止重复预约 |
 | 2026-12-07 | 前端使用 **React + Vite** | 团队选择 |
 | 2026-12-07 | **真实发送邮件**：开发环境默认 `console`，生产环境用 Brevo HTTPS API，也支持 SMTP（Nodemailer） | 注册验证和 waitlist offer 需要真实触达用户；免费托管平台常封 SMTP 端口，HTTPS API 不受影响 |
@@ -63,6 +70,21 @@
 | 2026-12-07 | 不做：LibCal 集成、找回密码、推送通知、多建筑 seed | 时间不够；数据模型支持以后扩展 |
 
 ## 变更日志
+
+### 2026-12-07（M1）
+- 新依赖（server）：`jsonwebtoken`、`express-rate-limit`、`zod`、`nodemailer`
+- T1.1：`middleware/auth.js`（JWT httpOnly cookie `openroom_token`、`requireAuth / requireVerified / requireRole`、`authRateLimit`）、`routes/auth.js`（register / login / logout / me / verify-email / resend-verification）；`STAFF_EMAILS` 注册时给 staff 角色
+- T1.2：`services/mailer.js`（console / smtp / brevo；配置不全时自动退回 console；`isDemo` 一律 console；`unregistered: true` 只在 `EMAIL_INVITES_TO_UNREGISTERED=true` 时发送；失败只记日志不抛错）、`services/emailTemplates.js`（验证邮件 HTML + 纯文本）
+- T1.3：`services/roomAvailability.js` + `routes/rooms.js`（slot 状态 past / available / booked / mine / released，`availableNow`、`nextAvailableHour`，floor / minCapacity / features / availableNow 筛选）
+- T1.4：`services/bookingRules.js`（SPEC §4 的 1–7 条按顺序检查，消息写给人看）、`services/bookingService.js`（插入 + E11000 → `SLOT_TAKEN`、邀请 NetID 规范化、DTO 和 `can*` 标志）、`POST /bookings`
+- T1.5：`GET /bookings/mine?scope=`、`GET /bookings/:id`（非参与者返回 404）、`POST /bookings/:id/release`、`GET /bookings/quota`
+- T1.6：`POST /rooms/:roomId/checkin`（先校验房间码，再找窗口内的预约；太早 / 太晚分别提示开放和关闭时间）
+- T1.7：`AuthContext`、`ProtectedRoute` / `GuestOnlyRoute`（登录后跳回原页面，只接受站内路径）、Login（含「填入 demo 账号」）、Register（illinois 邮箱校验）、VerifyEmail（验证 / 「去收件箱看看」页）、未验证横幅 + 带倒计时的「重新发送」
+- T1.8：Find Rooms（筛选存在 URL 里、统计卡片、RoomCard 带每小时状态条、骨架屏、空状态）
+- T1.9：Room Detail（15 天日期条、SlotGrid 最多 2 个连续小时、NetID chip 输入、剩余额度面板、按钮禁用时说明原因、成功弹窗、`SLOT_TAKEN` 时刷新）
+- T1.10：My Bookings（Upcoming / History tab、状态标签、Release 二次确认、每 60 秒刷新、`?highlight=` 高亮）
+- T1.11：`/checkin/:roomId?code=` 落地页（大按钮；QR 码过期时改为手动输入）；My Bookings 里的签到弹窗
+- 测试（内存 MongoDB，未提交到仓库）：API 集成测试 87 项（全部规则、6 个并发请求抢同一时段只有 1 个成功、签到窗口、释放后时段立即可订、未注册被邀请人验证后自动加入）；Playwright 浏览器测试 42 项（注册 → 验证 → 找房 → 预约 → 成员可见 → 签到 → 释放 → 登出，1280 / 375 px 无横向滚动，无 JS 报错）
 
 ### 2026-12-07（T0.6 部署）
 - 线上地址 https://openroom-3iq9.onrender.com（Render Blueprint，服务名 `openroom`，Free；`openroom.onrender.com` 已被别人占用，所以带后缀）

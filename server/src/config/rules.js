@@ -5,6 +5,9 @@ export const RULES = {
   MAX_BOOKINGS_PER_WEEK: 2, // week = Mon 00:00 – Sun 24:00, Chicago
   CHECKIN_OPENS_MIN_BEFORE: 5,
   CHECKIN_GRACE_MIN: 10,
+  // The hour already in progress can still be booked ("walk-in") while this much of it is left.
+  // Its check-in deadline is then booking time + CHECKIN_GRACE_MIN, like a waitlist claim.
+  WALK_IN_MIN_REMAINING_MIN: 20,
   REMINDER_MIN_BEFORE: 30,
   OFFER_WINDOW_MIN: 5,
   OFFER_MIN_REMAINING_MIN: 20, // don't offer a slot with < 20 min left

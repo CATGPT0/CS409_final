@@ -51,24 +51,26 @@
 
 | ID | 任务 | 角色 | 优先级 | 估时 | 依赖 | 状态 |
 |---|---|---|---|---|---|---|
-| T1.1 | Auth：`register / login / logout / me`，bcrypt，JWT httpOnly cookie，`requireAuth / requireVerified / requireRole`，`express-rate-limit`，`STAFF_EMAILS` | B | P0 | 1.5h | T0.4 | ⬜ |
-| T1.2 | `mailer.js`（`console` / `smtp` / `brevo` 三种 provider；`isDemo` 用户一律走 console；未注册的 NetID 只在 `EMAIL_INVITES_TO_UNREGISTERED=true` 时发邮件）+ `verify-email` + `resend-verification`（1 次/分钟）+ 验证邮件 HTML 模板 | B | P0 | 1.5h | T1.1 | ⬜ |
-| T1.3 | `GET /rooms`、`GET /rooms/:id`：按 date 聚合出每小时的 `slots[].state`（past / available / booked / mine / released）、`availableNow`、`nextAvailableHour`，支持 floor / minCapacity / features 筛选 | A | P0 | 1.5h | T0.4 | ⬜ |
-| T1.4 | `config/rules.js` + `services/bookingRules.js`（SPEC §4 的 8 条检查，按顺序返回第一个错误）+ `POST /bookings`（含 inviteNetids → members） | A | P0 | 2h | T1.1, T1.3 | ⬜ |
-| T1.5 | `GET /bookings/mine?scope=`、`GET /bookings/:id`、`POST /bookings/:id/release`；DTO 中由服务端计算 `can*` 标志 | B | P0 | 1h | T1.4 | ⬜ |
-| T1.6 | `POST /rooms/:roomId/checkin { code }`：找到签到窗口内本人（owner 或 member）的预约 | B | P0 | 0.5h | T1.4 | ⬜ |
+| T1.1 | Auth：`register / login / logout / me`，bcrypt，JWT httpOnly cookie，`requireAuth / requireVerified / requireRole`，`express-rate-limit`，`STAFF_EMAILS` | B | P0 | 1.5h | T0.4 | ✅ |
+| T1.2 | `mailer.js`（`console` / `smtp` / `brevo` 三种 provider；`isDemo` 用户一律走 console；未注册的 NetID 只在 `EMAIL_INVITES_TO_UNREGISTERED=true` 时发邮件）+ `verify-email` + `resend-verification`（1 次/分钟）+ 验证邮件 HTML 模板 | B | P0 | 1.5h | T1.1 | ✅ |
+| T1.3 | `GET /rooms`、`GET /rooms/:id`：按 date 聚合出每小时的 `slots[].state`（past / available / booked / mine / released）、`availableNow`、`nextAvailableHour`，支持 floor / minCapacity / features 筛选 | A | P0 | 1.5h | T0.4 | ✅ |
+| T1.4 | `config/rules.js` + `services/bookingRules.js`（SPEC §4 的 8 条检查，按顺序返回第一个错误）+ `POST /bookings`（含 inviteNetids → members） | A | P0 | 2h | T1.1, T1.3 | ✅ |
+| T1.5 | `GET /bookings/mine?scope=`、`GET /bookings/:id`、`POST /bookings/:id/release`；DTO 中由服务端计算 `can*` 标志 | B | P0 | 1h | T1.4 | ✅ |
+| T1.6 | `POST /rooms/:roomId/checkin { code }`：找到签到窗口内本人（owner 或 member）的预约 | B | P0 | 0.5h | T1.4 | ✅ |
 
 ### 前端
 
 | ID | 任务 | 角色 | 优先级 | 估时 | 依赖 | 状态 |
 |---|---|---|---|---|---|---|
-| T1.7 | AuthContext + ProtectedRoute；Login / Register / VerifyEmail 页面；未验证邮箱时的横幅 + 「重新发送」按钮；只接受 illinois 邮箱的表单校验 | D | P0 | 1.5h | T0.7, T1.1 | ⬜ |
-| T1.8 | **Find Rooms**：日期 / 楼层 / 人数 / 设备筛选，「现在可用」开关，RoomCard 显示下一个空闲时段，加载骨架和空状态 | C | P0 | 2h | T0.7, T1.3 | ⬜ |
-| T1.9 | **Room Detail**：日期选择（14 天内）、SlotGrid（最多 2 个连续时段，已订和已过时段禁用）、邀请 NetID 的 chip 输入、规则面板显示剩余额度、确认预约 → 成功弹窗 | C | P0 | 2h | T1.4, T1.8 | ⬜ |
-| T1.10 | **My Bookings**：Upcoming / History 两个 tab，状态标签，Release 二次确认，空状态引导去找房 | D | P0 | 1.5h | T1.5 | ⬜ |
-| T1.11 | **Check-in**：`/checkin/:roomId?code=` 落地页（大按钮）；My Bookings 里的「Check in」弹窗可手动输入 6 位房间码 | D | P0 | 1h | T1.6, T1.10 | ⬜ |
+| T1.7 | AuthContext + ProtectedRoute；Login / Register / VerifyEmail 页面；未验证邮箱时的横幅 + 「重新发送」按钮；只接受 illinois 邮箱的表单校验 | D | P0 | 1.5h | T0.7, T1.1 | ✅ |
+| T1.8 | **Find Rooms**：日期 / 楼层 / 人数 / 设备筛选，「现在可用」开关，RoomCard 显示下一个空闲时段，加载骨架和空状态 | C | P0 | 2h | T0.7, T1.3 | ✅ |
+| T1.9 | **Room Detail**：日期选择（14 天内）、SlotGrid（最多 2 个连续时段，已订和已过时段禁用）、邀请 NetID 的 chip 输入、规则面板显示剩余额度、确认预约 → 成功弹窗 | C | P0 | 2h | T1.4, T1.8 | ✅ |
+| T1.10 | **My Bookings**：Upcoming / History 两个 tab，状态标签，Release 二次确认，空状态引导去找房 | D | P0 | 1.5h | T1.5 | ✅ |
+| T1.11 | **Check-in**：`/checkin/:roomId?code=` 落地页（大按钮）；My Bookings 里的「Check in」弹窗可手动输入 6 位房间码 | D | P0 | 1h | T1.6, T1.10 | ✅ |
 
 **M1 验收**：新用户用 illinois 邮箱注册，收到真实验证邮件，点击后能预约；超出每天 2 小时或每周 2 次会看到友好提示；两个浏览器同时订同一时段，只有一个成功；能签到和释放。
+
+> ✅ 12/7 本地验证通过（内存 MongoDB）：API 集成测试 87 项、浏览器流程测试 42 项（含 375 px 宽度）。**还差「真实验证邮件」**：代码已支持 Brevo / SMTP，但要等 B 在 Render 上配好 `EMAIL_PROVIDER=brevo`、`MAIL_FROM`、`BREVO_API_KEY`（见 PROGRESS Q4）；在那之前验证链接打印在服务器日志里。
 
 ---
 

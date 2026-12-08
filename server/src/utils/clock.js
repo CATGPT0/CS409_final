@@ -54,6 +54,16 @@ export function slotStart(dateStr, hour) {
   return dt.toJSDate();
 }
 
+/** 'YYYY-MM-DD' + local hour → UTC Date of that slot's end (start + 1 h). */
+export function slotEnd(dateStr, hour) {
+  return DateTime.fromJSDate(slotStart(dateStr, hour), { zone: TZ() }).plus({ hours: 1 }).toJSDate();
+}
+
+/** True for a real calendar date written as 'YYYY-MM-DD'. */
+export function isValidDateStr(dateStr) {
+  return typeof dateStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) && DateTime.fromISO(dateStr).isValid;
+}
+
 /** Start (Monday 00:00) and end (next Monday 00:00) of the week containing dateStr, as dates 'YYYY-MM-DD'. */
 export function weekBounds(dateStr) {
   const d = DateTime.fromISO(dateStr, { zone: TZ() }).startOf('week'); // luxon weeks start Monday

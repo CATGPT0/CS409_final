@@ -194,6 +194,7 @@ export const RULES = {
   MAX_BOOKINGS_PER_WEEK: 2,      // week = Mon 00:00 – Sun 24:00, Chicago
   CHECKIN_OPENS_MIN_BEFORE: 5,
   CHECKIN_GRACE_MIN: 10,
+  WALK_IN_MIN_REMAINING_MIN: 20, // the hour in progress is bookable while ≥ 20 min remain
   REMINDER_MIN_BEFORE: 30,
   OFFER_WINDOW_MIN: 5,
   OFFER_MIN_REMAINING_MIN: 20,   // don't offer a slot with < 20 min left
@@ -209,14 +210,16 @@ On `POST /api/bookings` (and on waitlist claim), the checks run in this order, a
 |---|---|---|
 | 1 | User email verified | `403 EMAIL_NOT_VERIFIED` |
 | 2 | `hours` has 1–2 consecutive integers within room open hours | `422 RULE_INVALID_HOURS` |
-| 3 | First slot starts in the future and is ≤ 14 days ahead (claims skip "future": the current hour may be claimed) | `422 RULE_WINDOW` |
+| 3 | Date ≤ today + 14 days, and the first slot starts in the future **or** is the hour in progress with ≥ `WALK_IN_MIN_REMAINING_MIN` (20) left (claims only need the hour not to have ended) | `422 RULE_WINDOW` |
 | 4 | Hold: if `bookingHoldUntil > now` and any hour ∈ `PEAK_HOURS` | `403 BOOKING_HOLD` |
 | 5 | Daily: user's active + completed hours on that `date` (as owner) + new ≤ 2 | `422 RULE_DAILY_LIMIT` |
 | 6 | Weekly: user's non-cancelled bookings (as owner) in that ISO week < 2 | `422 RULE_WEEKLY_LIMIT` |
-| 7 | User doesn't already hold an active booking overlapping the same hour in another room | `409 RULE_OVERLAP` |
+| 7 | User (as owner **or member**) doesn't already hold an active booking overlapping the same hour, in any room | `409 RULE_OVERLAP` |
 | 8 | Insert; duplicate key → slot taken | `409 SLOT_TAKEN` |
 
 No-shows count toward the weekly limit, so skipping a booking costs a reservation. Invited members are not charged against their own limits.
+
+A booking made after its start (walk-in or waitlist claim) gets `checkinDeadline = max(startAt, createdAt) + 10 min`, so it is never a no-show on arrival. Invites: at most `capacity − 1` NetIDs (`422 RULE_TOO_MANY_INVITES`). Only verified accounts become `members` immediately; the other NetIDs stay in `invitedNetids` and are added to upcoming bookings when that person verifies their email.
 
 **No-show hold:** when a booking becomes `no_show`, the owner's `noShowCount` is recomputed as their no-shows in the last 30 days. When it reaches 3, `bookingHoldUntil = now + 7 days`, and the user receives a notification explaining the hold and when it ends.
 
@@ -353,12 +356,12 @@ Status codes: 400 validation, 401 not logged in, 403 forbidden/unverified/hold, 
 
 | Method | Path | Body | Response |
 |---|---|---|---|
-| POST | `/auth/register` | `{ name, email, password }` | `201 { user }` + sets cookie, sends verification email |
-| POST | `/auth/login` | `{ email, password }` | `200 { user }` + sets cookie |
+| POST | `/auth/register` | `{ name, email, password }` | `201 { user }` + sets cookie, sends verification email; `409 EMAIL_TAKEN` |
+| POST | `/auth/login` | `{ email, password }` | `200 { user }` + sets cookie; `401 INVALID_CREDENTIALS` |
 | POST | `/auth/logout` | – | `204` |
 | GET | `/auth/me` | – | `200 { user }` or 401 |
-| POST | `/auth/verify-email` | `{ token }` | `200 { user }` |
-| POST | `/auth/resend-verification` | – | `204` |
+| POST | `/auth/verify-email` | `{ token }` | `200 { user }` + sets cookie (the link is often opened on a phone); `400` invalid/expired |
+| POST | `/auth/resend-verification` | – | `204`; `429 RESEND_TOO_SOON` (`details.retryAfterSec`); `409 ALREADY_VERIFIED` |
 
 `user` DTO: `{ id, name, email, netid, role, emailVerified, bookingHoldUntil }`.
 
@@ -370,6 +373,7 @@ Status codes: 400 validation, 401 not logged in, 403 forbidden/unverified/hold, 
 {
   "date": "2026-12-08",
   "now": "2026-12-08T19:12:00.000Z",
+  "today": "2026-12-08", "maxDate": "2026-12-22",   // library-local; the client builds its date picker from these
   "rooms": [{
     "id": "…", "name": "Room 201", "building": "Grainger Engineering Library",
     "floor": 2, "capacity": 4, "features": ["Whiteboard", "Display"],
@@ -385,9 +389,9 @@ Status codes: 400 validation, 401 not logged in, 403 forbidden/unverified/hold, 
   }]
 }
 ```
-`released` = available again because the original booking was cancelled or no-show; the UI highlights these slots. Implemented as a single aggregation: rooms `$lookup` active bookings for the date.
+`released` = available again because the original booking was cancelled, no-show, or ended early; the UI highlights these slots. `past` = the hour has ended, or it is in progress with less than `WALK_IN_MIN_REMAINING_MIN` left. `availableNow` = the hour in progress is `available`/`released`. Implemented as a single aggregation: rooms `$lookup` active bookings for the date.
 
-`GET /rooms/:id?date=…` returns the same object for one room.
+`GET /rooms/:id?date=…` returns `{ date, now, today, maxDate, room }` for one room.
 
 ### 11.3 Bookings
 
@@ -397,8 +401,9 @@ Status codes: 400 validation, 401 not logged in, 403 forbidden/unverified/hold, 
 | GET | `/bookings/mine?scope=upcoming\|history` | – | owner or member |
 | GET | `/bookings/:id` | – | owner or member |
 | POST | `/bookings/:id/confirm` | – | owner or member, after reminder |
-| POST | `/bookings/:id/release` | – | owner: `reserved/confirmed` → `cancelled`; `checked_in` → `completed` (early) |
-| POST | `/rooms/:roomId/checkin` | `{ code }` | Finds the caller's booking for that room whose window is open (`startAt − 5 min ≤ now ≤ checkinDeadline`). 404 `NO_BOOKING_TO_CHECK_IN` / 422 `CHECKIN_WINDOW` / 403 `BAD_CODE` |
+| GET | `/bookings/quota?date=` | – | `{ hoursUsed, hoursLeft, maxHoursPerDay, week: {from,to}, bookingsUsed, bookingsLeft, maxBookingsPerWeek, maxDate, holdUntil, peakHours, … }` for the rules panel |
+| POST | `/bookings/:id/release` | – | owner: `reserved/confirmed` → `cancelled` (until the check-in deadline); `checked_in` → `completed` (early). 403 `NOT_OWNER` / 409 `BOOKING_NOT_ACTIVE` |
+| POST | `/rooms/:roomId/checkin` | `{ code }` | Finds the caller's booking for that room whose window is open (`startAt − 5 min ≤ now ≤ checkinDeadline`). The code is checked first: 403 `BAD_CODE`, then 404 `NO_BOOKING_TO_CHECK_IN` / 422 `CHECKIN_WINDOW` (message says when it opens or closed). If a group member already checked in: 200 `{ booking, alreadyCheckedIn: true }` |
 
 `booking` DTO:
 ```json
@@ -408,8 +413,9 @@ Status codes: 400 validation, 401 not logged in, 403 forbidden/unverified/hold, 
   "members": [{ "netid": "wz27", "name": "Weichen" }],
   "invitedNetids": ["wz27", "abc3"],
   "date": "2026-12-08", "hours": [14, 15],
-  "startAt": "…", "endAt": "…", "checkinDeadline": "…",
+  "startAt": "…", "endAt": "…", "checkinOpensAt": "…", "checkinDeadline": "…",
   "status": "reserved", "source": "direct",
+  "reminderSentAt": null, "checkedInAt": null, "releasedEarly": false,
   "isOwner": true, "canConfirm": true, "canCheckIn": false, "canRelease": true
 }
 ```
