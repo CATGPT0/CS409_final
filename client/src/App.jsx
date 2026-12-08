@@ -8,6 +8,7 @@ import RoomDetail from './pages/RoomDetail.jsx';
 import MyBookings from './pages/MyBookings.jsx';
 import CheckIn from './pages/CheckIn.jsx';
 import Waitlist from './pages/Waitlist.jsx';
+import Staff from './pages/Staff.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
@@ -16,7 +17,7 @@ import NotFound from './pages/NotFound.jsx';
 // Loaded only in development; Vite drops it from the production bundle.
 const DevComponents = import.meta.env.DEV ? lazy(() => import('./pages/DevComponents.jsx')) : null;
 
-// Routes: SPEC §12.1.  TODO(T3.2): /staff inside <ProtectedRoute role="staff" />
+// Routes: SPEC §12.1.
 export default function App() {
   return (
     <Routes>
@@ -33,6 +34,10 @@ export default function App() {
           <Route path="bookings" element={<MyBookings />} />
           <Route path="waitlist" element={<Waitlist />} />
           <Route path="checkin/:roomId" element={<CheckIn />} />
+        </Route>
+
+        <Route element={<ProtectedRoute role="staff" />}>
+          <Route path="staff" element={<Staff />} />
         </Route>
 
         {DevComponents && (

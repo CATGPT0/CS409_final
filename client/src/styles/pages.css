@@ -815,3 +815,97 @@
     padding: 18px 14px;
   }
 }
+.staff-rooms {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.staff-room {
+  min-width: 0;
+}
+
+.staff-room-header {
+  flex-wrap: wrap;
+}
+
+.staff-room-header h3 {
+  margin: 0;
+}
+
+.staff-room-location {
+  margin: 4px 0 16px;
+}
+
+.staff-room-details {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.staff-room-details dt {
+  color: var(--c-muted);
+}
+
+.staff-room-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.staff-room-details code {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.staff-room-actions {
+  margin-top: 16px;
+}
+
+.staff-qr-sheet {
+  text-align: center;
+}
+
+.staff-qr-sheet img {
+  width: min(100%, 280px);
+  height: auto;
+  margin: 0 auto;
+}
+
+.staff-qr-sheet img[hidden] {
+  display: none;
+}
+
+.staff-qr-sheet code {
+  font-size: 1.25em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+@media print {
+  body:has(.staff-qr-sheet) > :not(.modal-backdrop:has(.staff-qr-sheet)),
+  .modal:has(.staff-qr-sheet) :is(.modal-close, .modal-footer) {
+    display: none;
+  }
+
+  .modal-backdrop:has(.staff-qr-sheet) {
+    position: static;
+    display: block;
+    padding: 0;
+    background: none;
+    animation: none;
+  }
+
+  .modal:has(.staff-qr-sheet) {
+    margin: 0 auto;
+    max-height: none;
+    overflow: visible;
+    box-shadow: none;
+    animation: none;
+    text-align: center;
+  }
+
+  .modal:has(.staff-qr-sheet) h2 {
+    padding: 0;
+  }
+}

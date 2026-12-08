@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { PageLoading } from './Spinner.jsx';
 
@@ -22,7 +22,15 @@ export default function ProtectedRoute({ role, children }) {
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
-  if (role && user.role !== role) return <Navigate to="/" replace />;
+  if (role && user.role !== role) {
+    return (
+      <>
+        <h1>Access denied</h1>
+        <p className="lead">Your account doesn’t have access to this page.</p>
+        <Link className="btn" to="/">Back to rooms</Link>
+      </>
+    );
+  }
   return children ?? <Outlet />;
 }
 

@@ -11,6 +11,7 @@ import roomsRouter from './routes/rooms.js';
 import bookingsRouter from './routes/bookings.js';
 import waitlistRouter from './routes/waitlist.js';
 import notificationsRouter from './routes/notifications.js';
+import staffRouter from './routes/staff.js';
 import { maybeSweep } from './middleware/maybeSweep.js';
 import { apiNotFound, errorHandler } from './middleware/errorHandler.js';
 
@@ -45,7 +46,7 @@ export function createApp() {
   api.use('/bookings', bookingsRouter);
   api.use('/waitlist', waitlistRouter);
   api.use('/notifications', notificationsRouter);
-  // T3.1 /staff
+  api.use('/staff', staffRouter);
   api.use(apiNotFound);
   app.use('/api', api);
 
