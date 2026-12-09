@@ -33,9 +33,8 @@ function buildUrl(path, query) {
  * @param {object} [opts.body]   sent as JSON
  * @param {object} [opts.query]  arrays become comma lists; empty values are dropped
  * @param {AbortSignal} [opts.signal]
- * @param {boolean} [opts.notifyUnauthorized=true] whether to broadcast a 401 to AuthContext
  */
-export async function request(path, { method = 'GET', body, query, signal, headers, notifyUnauthorized = true } = {}) {
+export async function request(path, { method = 'GET', body, query, signal, headers } = {}) {
   let res;
   try {
     res = await fetch(buildUrl(path, query), {
@@ -75,9 +74,7 @@ export async function request(path, { method = 'GET', body, query, signal, heade
       details: e.details,
     });
     // Let AuthContext react to an expired session without every caller handling it.
-    if (res.status === 401 && notifyUnauthorized && !signal?.aborted) {
-      window.dispatchEvent(new CustomEvent('api:unauthorized', { detail: error }));
-    }
+    if (res.status === 401) window.dispatchEvent(new CustomEvent('api:unauthorized', { detail: error }));
     throw error;
   }
 

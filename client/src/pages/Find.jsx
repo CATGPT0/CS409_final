@@ -2,21 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { listRooms } from '../api/rooms.js';
 import { Banner, EmptyState, SkeletonCards } from '../components';
-import FilterSelect from '../components/FilterSelect.jsx';
 import RoomCard from '../components/RoomCard.jsx';
 import { addDays, dateRange, libraryToday, relativeDateLabel, dateLabel } from '../lib/time.js';
 import { CLOCK_CHANGED } from '../lib/serverClock.js';
 
 const FEATURES = ['Whiteboard', 'Display', 'Power outlets'];
-const FLOOR_OPTIONS = [
-  { value: '', label: 'All floors' },
-  ...[2, 3, 4].map((floor) => ({ value: String(floor), label: `Floor ${floor}` })),
-];
-const CAPACITY_OPTIONS = [
-  { value: '', label: 'Any capacity' },
-  { value: '4', label: '4+ seats' },
-  { value: '8', label: '8+ seats' },
-];
+const FLOORS = [2, 3, 4];
 const ADVANCE_DAYS = 14;
 
 /** Filters live in the URL (?date=&floor=&cap=&f=Whiteboard,Display&now=1) so Back and sharing work. */
@@ -111,32 +102,35 @@ export default function Find() {
 
       <section className="panel filters" aria-label="Filter rooms">
         <div className="filter-grid">
-          <FilterSelect
-            id="f-date"
-            label="Date"
-            value={date}
-            options={dates.map((day) => ({
-              value: day,
-              label: day === today || day === addDays(today, 1)
-                ? `${relativeDateLabel(day, today)} · ${dateLabel(day)}`
-                : dateLabel(day),
-            }))}
-            onChange={(day) => update({ date: day === today ? '' : day })}
-          />
-          <FilterSelect
-            id="f-floor"
-            label="Floor"
-            value={filters.floor}
-            options={FLOOR_OPTIONS}
-            onChange={(floor) => update({ floor })}
-          />
-          <FilterSelect
-            id="f-cap"
-            label="Capacity"
-            value={filters.cap}
-            options={CAPACITY_OPTIONS}
-            onChange={(cap) => update({ cap })}
-          />
+          <div className="field">
+            <label htmlFor="f-date">Date</label>
+            <select id="f-date" value={date} onChange={(e) => update({ date: e.target.value === today ? '' : e.target.value })}>
+              {dates.map((d) => (
+                <option key={d} value={d}>
+                  {d === today || d === addDays(today, 1) ? `${relativeDateLabel(d, today)} · ${dateLabel(d)}` : dateLabel(d)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="f-floor">Floor</label>
+            <select id="f-floor" value={filters.floor} onChange={(e) => update({ floor: e.target.value })}>
+              <option value="">All floors</option>
+              {FLOORS.map((f) => (
+                <option key={f} value={f}>
+                  Floor {f}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="f-cap">Capacity</label>
+            <select id="f-cap" value={filters.cap} onChange={(e) => update({ cap: e.target.value })}>
+              <option value="">Any capacity</option>
+              <option value="4">4+ seats</option>
+              <option value="8">8+ seats</option>
+            </select>
+          </div>
           <div className="field">
             <span className="label" id="f-now-label">
               Right now

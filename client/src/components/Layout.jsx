@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
@@ -24,10 +24,12 @@ export default function Layout() {
   // Account switched in another tab (AuthContext re-checks on focus): say so, and remount the page so it
   // reloads with the new account's data instead of showing the previous account's bookings.
   const prevUserId = useRef(user?.id);
+  const [sessionKey, setSessionKey] = useState(0);
   useEffect(() => {
     const prev = prevUserId.current;
     prevUserId.current = user?.id;
     if (prev && user && prev !== user.id) {
+      setSessionKey((k) => k + 1);
       toast.info(`You’re now signed in as ${user.name} (${user.netid}). The account was changed in another tab.`, {
         duration: 8000,
       });
@@ -54,7 +56,7 @@ export default function Layout() {
             We sent a link to <b>{user.email}</b>. Check your junk folder too. You can browse rooms in the meantime.
           </Banner>
         )}
-        <Outlet key={user?.id ?? 'guest'} />
+        <Outlet key={sessionKey} />
       </main>
     </div>
   );
