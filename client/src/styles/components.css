@@ -121,6 +121,7 @@
 .menu-head strong {
   display: block;
 }
+
 .menu-head .meta {
   font-size: var(--fs-sm);
   word-break: break-all;
@@ -145,6 +146,94 @@
 }
 .menu-item.danger {
   color: var(--c-danger);
+}
+
+/* Room filter combobox */
+.filter-select {
+  position: relative;
+}
+
+.filter-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--touch);
+  padding: 11px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius);
+  background: var(--c-surface-alt);
+  text-align: left;
+}
+
+.filter-select-trigger:focus-visible,
+.filter-select-trigger[aria-expanded='true'] {
+  outline: none;
+  border-color: var(--c-primary);
+  box-shadow: var(--focus-ring);
+}
+
+.filter-select-arrow {
+  flex: 0 0 7px;
+  height: 7px;
+  margin: -3px 2px 0 0;
+  border-right: 1.5px solid var(--c-muted);
+  border-bottom: 1.5px solid var(--c-muted);
+  transform: rotate(45deg);
+}
+
+.filter-select-trigger[aria-expanded='true'] .filter-select-arrow {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+
+.filter-select-options {
+  position: absolute;
+  z-index: var(--z-menu);
+  top: calc(100% + 6px);
+  inset-inline: 0;
+  max-height: min(17rem, 55vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-pop);
+}
+
+.filter-select-options li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--touch);
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.filter-select-options li:hover,
+.filter-select-options .is-highlighted {
+  background: var(--c-primary-soft);
+  color: var(--c-primary-text);
+}
+
+.filter-select-options [aria-selected='true'] {
+  font-weight: 700;
+  color: var(--c-primary-text);
+}
+
+.filter-select-options [aria-selected='true']::after {
+  content: '';
+  flex: 0 0 6px;
+  height: 10px;
+  margin-right: 2px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
 }
 
 /* ---- Tags (status) ---- */
