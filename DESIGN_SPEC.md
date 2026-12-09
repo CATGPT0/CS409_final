@@ -550,25 +550,47 @@ Minimum touch target 44 px. Visible `:focus-visible` outline. Status is never sh
 
 ## 13. Heuristic evaluation and revisions
 
-The prototype (`prototype.html`) was evaluated by peer teams on Nov 17. **TODO (team): paste the actual findings below.** Each finding should map to a concrete change so it can be cited in the final write-up and video.
+### 13.1 How we evaluated
 
-| # | Heuristic (Nielsen) | Finding from peers | Severity (0–4) | Revision in final app | Where |
-|---|---|---|---|---|---|
-| 1 | | | | | |
-| 2 | | | | | |
-| 3 | | | | | |
+* **What was evaluated:** our clickable prototype, `prototype.html`. It covered three key flows: (1) find a room and book a time slot, (2) My Bookings, with check-in and releasing a room, and (3) joining the waitlist and claiming a released room.
+* **Who and when:** other teams in the Nov 17 class on Zoom. They took mouse control and walked through the flows themselves.
+* **Method:** each problem they found was tied to one of Nielsen's 10 usability heuristics. After the session, our team went through the prototype again against the same heuristics. Each finding below is a revision in the final app, and we say whether it came from peers or from our own review.
 
-Changes we already planned while turning the prototype into the app (independent of peer feedback; label them as such in the write-up):
+### 13.2 Findings from peer evaluation and our revisions
 
-| Prototype limitation | Heuristic | Final app |
-|---|---|---|
-| Fixed "Today" only, no date choice | User control & freedom | Date picker, 14-day range |
-| Booked room only offers "Join waitlist" for a vague time | Match with real world | Per-hour grid; waitlist per specific hour |
-| Booking rules shown but not enforced or personalised | Error prevention | Server-enforced rules + remaining-quota display |
-| `alert()` for the duplicate-booking error | Consistency, aesthetic | Inline / toast errors in the app style |
-| Offer has no visible timer | Visibility of system status | Live 5-minute countdown |
-| No login identity beyond a fake avatar | Visibility | Real user menu with NetID and logout |
-| "Simulate QR check-in" | Match with real world | Real QR per room + code fallback |
+| # | What peers found in the prototype | Heuristic | Revision in the final app | Where to see it |
+|---|---|---|---|---|
+| P1 | There was only one kind of user, a student. Nobody managed the rooms, even though a real library has staff who do. | Match between system and the real world | A second role, **staff**, with its own Staff dashboard. Staff print each room's QR check-in poster, rotate a room's check-in code, and see usage statistics: no-show rate, utilization and bookings by hour. Students who open `/staff` see "Access denied". | Header link **Staff** (staff accounts only) |
+| P2 | It was hard to see at a glance which hours were free. A room card only said "Today · 2:00 PM" or "Peak hours". | Visibility of system status; Recognition rather than recall | Each room card on Find Rooms now has a **horizontal timeline** with one cell per hour. Its colours show free, just released, booked, yours and past, and a legend explains them. The room page adds an hour-by-hour grid for choosing slots. | Find Rooms, Room page |
+| P3 | Flows that depend on time could not be tried. The prototype said "No real notifications or timers are running", so evaluators never saw a no-show, an expiring offer or a reminder. | Visibility of system status | A staff-only **demo clock** moves the app's time ahead by 5, 10 or 30 minutes and runs the background checks at once. While the clock is ahead, every user sees a banner saying so, and **Reset** returns it to real time. Evaluators, graders and our video can now walk through the full waitlist cycle in seconds. This is a tool for evaluating the app, not a feature for everyday students. | Banner at the top (staff account) |
+
+### 13.3 Findings from our own review and our revisions
+
+| # | Problem we found in the prototype | Heuristic | Revision in the final app |
+|---|---|---|---|
+| S1 | Check-in was a button labelled "Simulate QR check-in", so it proved nothing about whether the group was really at the room. | Match between system and the real world; Flexibility and efficiency | Each room has a real QR code at the door. Scanning it opens the check-in page and checks in with one tap. Anyone who can't scan can type the 6-character code on the poster instead. Without a check-in within 10 minutes of the start, the booking becomes a no-show and the hour goes to the waitlist. This is what makes the waitlist work. |
+| S2 | Only "Today" could be viewed. There was no way to plan ahead. | User control and freedom | A date picker for the next 14 days |
+| S3 | A busy room only offered "Join waitlist" for a vague "peak hours". | Match between system and the real world | A waitlist for each specific hour. Booked cells show "Booked · 2 waiting". |
+| S4 | The booking rules were listed but not enforced. A duplicate booking triggered a browser `alert()`. | Error prevention; Consistency and standards | The server enforces the rules, and the room page shows how much quota is left. Hours that can't be picked are disabled. Errors appear as in-app messages written in plain words ("Room 201 was just booked at 2 PM. Pick another time or join the waitlist."). |
+| S5 | A waitlist offer had no visible deadline. | Visibility of system status | A live 5-minute mm:ss countdown on the offer, plus an in-app notification and email |
+| S6 | The only sign of who was logged in was a fake avatar. | Visibility of system status | A real user menu with name, NetID and log out. If another tab switches accounts, the header updates and the app says so. |
+
+### 13.4 How the heuristics shaped the rest of the design
+
+* **Visibility of system status:** every booking has a status tag (Reserved, Confirmed, Checked in, Completed, Released, No-show). The waitlist shows "You are #2 in line". Pages show skeleton placeholders while loading instead of a blank screen.
+* **Error prevention:** you can only pick up to two back-to-back free hours. Releasing a booking or leaving the waitlist asks for confirmation first.
+* **Help users recover from errors:** API errors carry a sentence for people, never a raw code. A stale QR code tells the user to type the code on the door.
+* **Flexibility, and designing for phones:** check-in and claiming an offer happen while standing at a door, so those pages use large buttons and no tables. The whole app works on phone and desktop widths.
+
+### 13.5 Short versions
+
+**For the submission form:**
+
+> We evaluated our clickable prototype in the Nov 17 peer session, where other teams walked through finding and booking a room, checking in or releasing it, and joining the waitlist. We mapped their findings, and those from our own review afterwards, to Nielsen's heuristics, and each led to a revision. Peers found that the prototype had only student users and no one to manage rooms (match with the real world), so we added a staff role with a dashboard for QR posters, check-in codes and usage statistics. Free hours were hard to see at a glance (visibility of system status), so every room card now has a colour-coded hour-by-hour timeline. Time-based flows such as no-shows and waitlist offers could not be tried at all, so we built a staff demo clock that moves the app's time forward. Our own review replaced the simulated QR check-in with real QR codes and a typed-code fallback, and added a 14-day date picker, a waitlist for each specific hour, enforced booking rules with a visible quota, in-app error messages instead of browser alerts, and a live countdown on waitlist offers. Full table: DESIGN_SPEC.md §13.
+
+**Video voice-over (about 15 seconds):**
+
+> "In our prototype evaluation, other teams told us three things. No one managed the rooms, so we added a staff role. Free hours were hard to see, so every room card got an hour-by-hour timeline. And time-based flows couldn't be tried, so we built a demo clock, which is how you're seeing a no-show and a waitlist offer in this video."
 
 ---
 

@@ -29,14 +29,14 @@
 3. 把 Atlas 连接串（数据库用户密码）私下发给队友；每人按 [README → Local development](README.md#local-development) 配好 `.env`（库名用 `openroom-dev`）
 4. 提交并推送 Staff 统计和历史样例，确认 Render 部署对应版本。线上检查 Staff 统计、QR 签到，以及「未签到 → 释放 → 候补收到并认领 offer」。验证后在演示时钟点 **Reset**。
 5. 邮件（进行中）：Brevo 账号已建，Authorized IPs 拦截已确认关闭。剩下：在 Render 上用 **+ Add variable** 填 `MAIL_FROM`、`BREVO_API_KEY` 并重新部署，然后用自己的 `@illinois.edu` 在线上注册验收（步骤见 [README → Email](README.md#6-email-brevo)）。凭据放团队私密位置，**不要提交到 git**
-6. 将 11/17 的真实评估反馈及对应修订补到 [DESIGN_SPEC §13](DESIGN_SPEC.md#13-heuristic-evaluation-and-revisions)，再补视频链接并提交 Google Form。
+6. Heuristic 说明已写进 [DESIGN_SPEC §13](DESIGN_SPEC.md#13-heuristic-evaluation-and-revisions)：表单里那段直接复制 §13.5，视频 2:45–3:00 用 §13.5 的旁白。剩下：补视频链接，提交 Google Form。
 
 ## 待确认 / 阻塞
 
 | # | 问题 | 负责人 | 状态 |
 |---|---|---|---|
 | Q1 | A/B/C/D 角色对应哪位成员 | 全员 | 待定 |
-| Q2 | 11/17 heuristic evaluation 的具体反馈（需要写进最终提交和视频） | 全员 | 待收集 |
+| Q2 | 11/17 heuristic evaluation 的具体反馈（需要写进最终提交和视频） | 全员 | ✅ 已收集：角色太少、看不出哪些时间有空、时间相关流程没法演示，已写进 SPEC §13.2 |
 | Q3 | Grainger 11 间房的真实房间号、楼层和设备（seed 里目前是占位值），可以从 LibCal 查 | 待定 | 待查 |
 | Q4 | 发件邮箱用谁的（Brevo 需要验证发件地址；不要用 `@illinois.edu`，DMARC 会导致拒收） | B | 进行中：Brevo 账号已建，发件人验证和 Render 变量待确认 |
 
@@ -83,6 +83,10 @@
 | 2026-12-07 | 不做：LibCal 集成、找回密码、推送通知、多建筑 seed | 时间不够；数据模型支持以后扩展 |
 
 ## 变更日志
+
+### 2026-12-08（Heuristic evaluation 说明）
+- `DESIGN_SPEC.md` §13 重写：评估过程（13.1）；同学反馈 P1–P3 → staff 角色、房间卡片的横向时间轴、demo 时钟（13.2）；组内自查 S1–S6 → 真实二维码签到、14 天日期选择、按小时的 waitlist、规则执行和剩余额度、offer 倒计时、用户菜单（13.3）；其他原则怎么用在设计里（13.4）；表单短版和视频旁白（13.5）
+- 二维码没有明确是同学提的，所以归到组内自查（原型里本来就有 "Simulate QR check-in"）；没有 11/17 的原始评分，表里不写严重程度
 
 ### 2026-12-08（跨标签页切换账号）
 - `context/AuthContext.jsx`：登录状态下，`focus` / `visibilitychange` 时重新取 `/auth/me`（替代原来只在未验证邮箱时检查）；内容没变就不更新，网络错误不退出登录，401 仍由 `api:unauthorized` 处理
