@@ -33,14 +33,35 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('api:unauthorized', onUnauthorized);
   }, []);
 
-  // Verified the email in another tab or on the phone? Pick it up when this tab regains focus.
-  const unverified = Boolean(user && !user.emailVerified);
+  // The session cookie is shared by every tab of this browser: logging in as someone else in another tab
+  // (or logging out there) changes who this tab acts as, but this tab wouldn't know. Ask the server again
+  // whenever the tab comes back into view, so the header and pages always match the account the API uses.
+  // Also picks up an email verified in another tab or on the phone.
+  // Only a 401 logs out locally (via api:unauthorized); a network blip keeps the current user.
+  const loggedIn = Boolean(user);
   useEffect(() => {
-    if (!unverified) return undefined;
-    const onFocus = () => refresh();
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  }, [unverified, refresh]);
+    if (!loggedIn) return undefined;
+    let checking = false;
+    const check = async () => {
+      if (checking || document.visibilityState === 'hidden') return;
+      checking = true;
+      try {
+        const { user: u } = await authApi.me();
+        // Same account and fields: keep the old object so nothing re-renders.
+        setUser((prev) => (JSON.stringify(prev) === JSON.stringify(u) ? prev : u));
+      } catch {
+        // 401 is handled by the api:unauthorized listener above; ignore anything else
+      } finally {
+        checking = false;
+      }
+    };
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [loggedIn]);
 
   const login = useCallback(async (email, password) => {
     const { user: u } = await authApi.login(email, password);
